@@ -5,26 +5,37 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Accept Xcode license
-        run: sudo xcodebuild -license accept
+      - name: Cache Theos
+        id: cache-theos
+        uses: actions/cache@v4
+        with:
+          path: ~/theos
+          key: theos-${{ runner.os }}-${{ runner.arch }}-v1
 
       - name: Install Theos
-        run: |
-          git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
-          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+        if: steps.cache-theos.outputs.cache-hit != 'true'
+        run: git clone --recursive --depth 1 https://github.com/theos/theos.git "$HOME/theos"
+
+      - name: Set Theos env
+        run: echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
 
       - name: Install ldid
-        run: brew install ldid
+        run: |
+          if ! command -v ldid >/dev/null 2>&1; then brew install ldid; fi
 
       - name: Build package
-        run: make clean package
+        run: make clean package -j$(sysctl -n hw.ncpu)
 
       - name: Collect package
         run: |
