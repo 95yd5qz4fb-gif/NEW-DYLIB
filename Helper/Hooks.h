@@ -1556,10 +1556,13 @@ namespace Camera$$WorldToScreen {
 }
 
 Vector3 GetBonePosition(void *player, void *(*transformGetter)(void *)) {
-    if (!player || !transformGetter)
+    if (!player || !transformGetter || !game_sdk)
         return Vector3();
     void *transform = transformGetter(player);
-    return transform ? game_sdk->get_position(game_sdk->Component_GetTransform(transform)) : Vector3();
+    if (!transform) return Vector3();
+    void *tf = game_sdk->Component_GetTransform(transform);
+    if (!tf) return Vector3();
+    return game_sdk->get_position(tf);
 }
 
 Vector3 GetHitboxPosition(void* player, int hitbox) {
@@ -1603,7 +1606,13 @@ static Vector3 GetChestPosition(void *player) {
 
 
 static Vector3 CameraMain(void *player) {
-    return game_sdk->get_position(*(void **)((uint64_t)player + oxo("0x390"))); // YAGAMI update
+    (void)player;
+    if (!game_sdk) return Vector3::zero();
+    void *cam = game_sdk->get_camera();
+    if (!cam) return Vector3::zero();
+    void *camTF = game_sdk->Component_GetTransform(cam);
+    if (!camTF) return Vector3::zero();
+    return game_sdk->get_position(camTF);
 }
 
 Quaternion GetRotationToTheLocation(Vector3 Target, float Height, Vector3 MyEnemy) {
@@ -1680,13 +1689,19 @@ static void Transform_SetPosition(void *transform, Vector3 pos) {
     }
 
     static bool isVisible(void *enemy) {
-        if (enemy != NULL) {
-            void *hitObj = NULL;
-            auto Camera = tanghinh::Transform_GetPosition(game_sdk->Component_GetTransform(game_sdk->get_camera()));
-            auto Target = tanghinh::Transform_GetPosition(game_sdk->Component_GetTransform(Player_GetHeadCollider(enemy)));
-            return !Physics_Raycast(Camera, Target, 12, &hitObj);
-        }
-        return false;
+        if (!enemy || !game_sdk) return false;
+        void *cam = game_sdk->get_camera();
+        if (!cam) return false;
+        void *camTF = game_sdk->Component_GetTransform(cam);
+        if (!camTF) return false;
+        void *col = Player_GetHeadCollider(enemy);
+        if (!col) return false;
+        void *colTF = game_sdk->Component_GetTransform(col);
+        if (!colTF) return false;
+        void *hitObj = NULL;
+        auto Camera = tanghinh::Transform_GetPosition(camTF);
+        auto Target = tanghinh::Transform_GetPosition(colTF);
+        return !Physics_Raycast(Camera, Target, 12, &hitObj);
     }
 };
 
@@ -3054,21 +3069,24 @@ void ProcessAimbot() {
     void* local = game_sdk->GetLocalPlayer(match);
     if (!local) return;
 
+    if (!game_sdk->Component_GetTransform(local))
+        return;
+
     void* enemy = GetClosestEnemy();
-    if (!enemy) return;
+    if (!enemy || enemy == local || !game_sdk->Component_GetTransform(enemy)) return;
 
     // ❌ Ignore knocked
     if (Vars.IgnoreKnocked && game_sdk->get_IsDieing(enemy))
-        return;
-
-    // ❌ Visible check
-    if (Vars.VisibleCheck && !tanghinh::isVisible(enemy))
         return;
 
     Vector3 enemyPos = GetHitboxPosition(enemy, Vars.AimHitbox);
     Vector3 camPos = CameraMain(local);
 
     if (enemyPos == Vector3::zero() || camPos == Vector3::zero())
+        return;
+
+    // ❌ Visible check
+    if (Vars.VisibleCheck && !tanghinh::isVisible(enemy))
         return;
 
     bool fire = game_sdk->get_IsFiring(local);
@@ -3084,6 +3102,11 @@ void ProcessAimbot() {
         return;
 
     Quaternion rot = GetRotationToTheLocation(enemyPos, 0.05f, camPos);
+    // Guard: no NaN / zero quaternion to the game
+    if (!(rot.x == rot.x) || !(rot.y == rot.y) || !(rot.z == rot.z) || !(rot.w == rot.w))
+        return;
+    if (rot.x == 0.0f && rot.y == 0.0f && rot.z == 0.0f && rot.w == 0.0f)
+        return;
     game_sdk->set_aim(local, rot);
 
     
@@ -6321,11 +6344,8 @@ void aimbot() {
         return;
 
     void *playertarget = GetClosestEnemy();
-    if (!playertarget)
+    if (!playertarget || !game_sdk->Component_GetTransform(playertarget))
         return;
-
-    ImVec2 EnemyLocation = Camera$$WorldToScreen::Regular(GetHitboxPosition(playertarget, Vars.AimHitbox));
-    ImColor aimbotColor = ImColor(255, 255, 255);
 
     ProcessAimbot();
 
