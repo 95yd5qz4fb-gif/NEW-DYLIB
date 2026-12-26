@@ -1140,7 +1140,7 @@ void game_sdk_t::init()
 
     this->Curent_Match = (void *(*)())getRealOffset(0x5DB7F50); // 0x4E355B0
     
-    this->GetLocalPlayer = (void *(*)(void *))getRealOffset(0x5DB83E4); // 0x28FC854
+    this->GetLocalPlayer = (void *(*)(void *))getRealOffset(0x34CE240); // YAGAMI update
 
     this->GetHeadPositions = (void *(*)(void *))getRealOffset(0x5BB5D34); // 0x54547E0
 
@@ -1150,7 +1150,7 @@ void game_sdk_t::init()
 
     this->get_camera = (void *(*)())getRealOffset(0x8D444B8); // 0x84E7148
 
-    this->WorldToViewpoint = (Vector3(*)(void*, Vector3, int))getRealOffset(0x8D43AC4); // 0x84E6AC8
+    this->WorldToViewpoint = (Vector3(*)(void*, Vector3, int))getRealOffset(0x8D43E38); // YAGAMI update
 
     this->get_isVisible = (bool (*)(void *))getRealOffset(0x5B21214); // 0x4A20AF4
 
@@ -1224,7 +1224,7 @@ void StartWholeBodyFiring(void* player, void* weaponOnHand) {
 }
 
 static void SwapWeapon(void *player, int state, bool flag) {
-    void (*_Swap)(void *, int, bool) = (void (*)(void *, int, bool))getRealOffset(0x5F836B0);
+    void (*_Swap)(void *, int, bool) = (void (*)(void *, int, bool))getRealOffset(0x4D2D250); // YAGAMI update
     _Swap(player, state, flag);
 }
 
@@ -1348,7 +1348,7 @@ static void OnStopCatapultFalling(void* player) {
 // Static NameKill (OB55 offsets)
 
 static void *Current_Local_Player() {
-    void *(*_Local_Player)(void *players) = (void *(*)(void *))getRealOffset(0x5DB83E4); // OB55 GameFacade.CurrentLocalPlayer
+    void *(*_Local_Player)(void *players) = (void *(*)(void *))getRealOffset(0x34CE240); // OB55 GameFacade.CurrentLocalPlayer (YAGAMI update)
     return _Local_Player(NULL);
 }
 
@@ -1603,7 +1603,7 @@ static Vector3 GetChestPosition(void *player) {
 
 
 static Vector3 CameraMain(void *player) {
-    return game_sdk->get_position(*(void **)((uint64_t)player + oxo("0x3E8")));
+    return game_sdk->get_position(*(void **)((uint64_t)player + oxo("0x390"))); // YAGAMI update
 }
 
 Quaternion GetRotationToTheLocation(Vector3 Target, float Height, Vector3 MyEnemy) {
@@ -2615,7 +2615,7 @@ bool old_get_IsInJetFly(void *_this) {
 void VariableSpeed(void* player) {
      if (!Vars.SpeedHook || !player) return;
 
-     void* PlayerAttributes = *(void**)((uint64_t)player + 0x768);
+     void* PlayerAttributes = *(void**)((uint64_t)player + 0x708); // YAGAMI update
     if (!PlayerAttributes) return;
 
     *(float*)((uint64_t)PlayerAttributes + 0x270) = Vars.SpeedMultiplier; //  I DONT KNOW
@@ -8235,7 +8235,7 @@ static void RunAimkillTakeLoop() {
 #define OFF_get_IsDieing             0x5B03378
 #define OFF_GetHp                    0x5B93E38
 #define OFF_CurentMatch              0x5DB7F50
-#define OFF_GetLocalPlayer           0x5DB83E4
+#define OFF_GetLocalPlayer           0x34CE240
 #define OFF_Component_GetTransform   0x8D9AA20
 #define OFF_get_camera               0x8D444B8
 #define OFF_Transform_GetPosition    0x8DA9FA0
