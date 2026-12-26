@@ -873,7 +873,7 @@ bool rsttk = true;
 bool Guest(void* _this){
     if (rsttk){
       return true;
-    } else { return true; 
+    } else { return false;  // original behavior: no reset
     }
 }
 
@@ -6080,53 +6080,6 @@ static dispatch_once_t onceToken;
                                         IM_COL32(22, 27, 38, 255), IM_COL32(30, 37, 56, 255),
                                         IM_COL32(30, 37, 56, 255), IM_COL32(22, 27, 38, 255));
             dl->AddLine(ImVec2(p.x, p.y + TITLE_H), ImVec2(p.x + WIN_W, p.y + TITLE_H), IM_COL32(30, 42, 64, 255));
-
-            // Badge KAPI
-            dl->AddRectFilled(ImVec2(p.x + 14, p.y + 10), ImVec2(p.x + 70, p.y + 28), IM_COL32(45, 110, 245, 40), 3.0f);
-            dl->AddText(ImVec2(p.x + 20, p.y + 13), IM_COL32(45, 110, 245, 255), (oxorany("CHAMALY")));
-
-
-          // 1. Jib l-string men l-dashboard (Section: STRINGS)
-const char *sal = oxorany("RIOS BY CHAMALY OB66");
-
-// 2. F7as l-7ala
-ImU32 titleColor;
-
-if (!sal) {
-    // 🔴 Ila malqahx (NULL) ghadi ytl3 had l-msg b l-7mer
-    sal = oxorany("IF YOU WANT TO BUY KEY DM @RIOOSN1");
-    titleColor = IM_COL32(239, 68, 68, 255); // أحمر
-} else {
-    // ⚪ Ila lqah rah fih dak l-3onwan li derti f l-API
-    titleColor = IM_COL32(200, 212, 232, 255); // اللون الأصلي
-}
-
-// 3. Affichi f ImGui
-dl->AddText(ImVec2(p.x + 80, p.y + 13), titleColor, sal);
-
-            
-dl->AddCircleFilled
-(ImVec2(p.x + WIN_W - 75, p.y + 17),
-                                    3.0f, IM_COL32(34, 197, 94, 255));
-
-
-
-// 1. Jib l-string men l-dashboard (Section: STRINGS)
-const char *val = oxorany("|| ONLINE");
-
-// 2. F7as l-7ala: ila malqahx (NULL) kaykon OFFLINE b l-7mer, ila lqah kayaffichi ONLINE b l-khder
-ImU32 textColor;
-
-if (!val) {
-    val = oxorany("|| OFFLINE");
-    textColor = IM_COL32(239, 68, 68, 255); // 🔴 أحمر (Offline)
-} else {
-    // val rah fih "|| ONLINE" li ktbti f l-dashboard
-    textColor = IM_COL32(34, 197, 94, 255); // 🟢 أخضر (Online)
-}
-
-// 3. Affichi f ImGui
-dl->AddText(ImVec2(p.x + WIN_W - 75, p.y + 13), textColor, val);
 
 // 2. SIDEBAR
             ImGui::SetCursorPos(ImVec2(0, TITLE_H));
