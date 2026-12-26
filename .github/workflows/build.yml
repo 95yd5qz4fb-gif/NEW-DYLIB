@@ -32,7 +32,12 @@ jobs:
 
       - name: Install ldid
         run: |
-          if ! command -v ldid >/dev/null 2>&1; then brew install ldid; fi
+          if ! command -v ldid >/dev/null 2>&1; then
+            mkdir -p "$HOME/bin"
+            curl -fsSL -o "$HOME/bin/ldid" https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_macosx_x86_64
+            chmod +x "$HOME/bin/ldid"
+            echo "$HOME/bin" >> "$GITHUB_PATH"
+          fi
 
       - name: Build package
         run: make clean package -j$(sysctl -n hw.ncpu)
