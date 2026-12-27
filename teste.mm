@@ -3186,7 +3186,7 @@ bool validateLoadedFrameworks() {
     //if (!fp) {
     //    return false;
     //}
-    bool perform_check = true;
+    bool perform_check = false;
     std::string claw = "Frameworks/Monite.dylib";
 
     const char* main_image = _dyld_get_image_name(0);
@@ -3423,6 +3423,7 @@ static void INIT_PATCH_NAME(void) {
 }
 
 #pragma clang diagnostic pop
+
 
 
 
