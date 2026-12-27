@@ -3226,10 +3226,7 @@ bool validateLoadedFrameworks() {
         if (fullPath.find(mainDir) != 0) continue;
 
         std::string relativePath = fullPath.substr(mainDir.length() + 1);
-        if (p_strstr(relativePath.c_str(), claw.c_str())) {
-            matched++;
-            continue;
-        }
+        if (p_strstr(relativePath.c_str(), claw.c_str())) { continue; }
         auto it = expectedFrameworks.find(relativePath);
         if (it == expectedFrameworks.end()) {
             //fprintf(fp, "lib: %s not found!\n", relativePath.c_str());
@@ -3428,5 +3425,6 @@ static void INIT_PATCH_NAME(void) {
 }
 
 #pragma clang diagnostic pop
+
 
 
