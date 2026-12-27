@@ -1,4 +1,4 @@
-#define PATCH_MODE
+﻿#define PATCH_MODE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunused-function"
 #import <Foundation/Foundation.h>
@@ -69,7 +69,7 @@ static void (^gLoginRetryAfterError)(void) = nil;
 static UIViewController *gMoniteMsgVC = nil;
 static dispatch_source_t gMoniteFatalTimer = nil;
 static BOOL gMoniteMsgSticky = NO;      // bloqueia auto-dismiss por qualquer rotina
-static BOOL gMoniteMsgNoButton = NO;    // permite overlay sem botão (Key)
+static BOOL gMoniteMsgNoButton = NO;    // permite overlay sem botÃ£o (Key)
 static UIViewController *gMoniteKeyVC = nil; // VC do overlay de Key (separado)
 static BOOL gWSShowKeysWanted = NO;     // estado atual do flag show_keys vindo do servidor
 
@@ -112,7 +112,7 @@ static Class MoniteGetOrCreateRuntimeClass(const char *name,
 
     cls = objc_allocateClassPair(superCls ?: [NSObject class], name, 0);
     if (!cls) {
-        // se outro módulo registou “ao mesmo tempo”, tenta buscar de novo
+        // se outro mÃ³dulo registou â€œao mesmo tempoâ€, tenta buscar de novo
         return objc_getClass(name);
     }
 
@@ -184,7 +184,7 @@ static UIInterfaceOrientation MoniteCurrentOrientation(UIWindow *w) {
 #pragma clang diagnostic pop
 }
 
-#pragma mark - Overlay VC (fix keyboard “portrait->landscape”)
+#pragma mark - Overlay VC (fix keyboard â€œportrait->landscapeâ€)
 
 static char kMoniteOverlayMaskKey;
 static char kMoniteOverlayPrefKey;
@@ -341,7 +341,7 @@ static UIViewController *ShowMoniteMessageRuntimeOnPresenter2(UIViewController *
     UIColor *strokeLight = [UIColor colorWithWhite:1.0 alpha:0.55];
     UIColor *strokeDark  = [UIColor colorWithWhite:1.0 alpha:0.22];
 
-    // ===== dimming (NÃO fecha) =====
+    // ===== dimming (NÃƒO fecha) =====
     UIControl *dimming = [UIControl new];
     dimming.translatesAutoresizingMaskIntoConstraints = NO;
     dimming.backgroundColor = [UIColor colorWithWhite:0 alpha:0.33];
@@ -459,14 +459,14 @@ static UIViewController *ShowMoniteMessageRuntimeOnPresenter2(UIViewController *
         [contentStack addArrangedSubview:msgLabel];
     }
 
-    // Espaço antes dos botões (apenas se houver botões)
+    // EspaÃ§o antes dos botÃµes (apenas se houver botÃµes)
     if (hasButton) {
         UIView *spacerTopButtons = [UIView new];
         spacerTopButtons.translatesAutoresizingMaskIntoConstraints = NO;
         [[spacerTopButtons.heightAnchor constraintEqualToConstant:mButtonsGap] setActive:YES];
         [contentStack addArrangedSubview:spacerTopButtons];
     } else {
-        // Padding inferior quando não há botão
+        // Padding inferior quando nÃ£o hÃ¡ botÃ£o
         UIView *bottomPad = [UIView new];
         bottomPad.translatesAutoresizingMaskIntoConstraints = NO;
         [[bottomPad.heightAnchor constraintEqualToConstant:16.0 * scale] setActive:YES];
@@ -517,7 +517,7 @@ static UIViewController *ShowMoniteMessageRuntimeOnPresenter2(UIViewController *
             [btn.trailingAnchor constraintEqualToAnchor:buttonsWrap.layoutMarginsGuide.trailingAnchor],
         ]];
     } else {
-        // quando não há botão, contentStack encosta no bottom do card
+        // quando nÃ£o hÃ¡ botÃ£o, contentStack encosta no bottom do card
         [NSLayoutConstraint activateConstraints:@[
             [contentStack.bottomAnchor constraintEqualToAnchor:mask.bottomAnchor],
         ]];
@@ -628,7 +628,7 @@ static UIViewController *ShowMoniteMessageRuntimeOnPresenter(UIViewController *p
         vc.modalInPresentation = YES;
     }
 
-    // Delegate anti-dismiss (hardening; set after present também)
+    // Delegate anti-dismiss (hardening; set after present tambÃ©m)
     static Class RTNoDismissCls = Nil;
     static char  kNoDismissKey;
     static dispatch_once_t onceNoDismiss;
@@ -669,8 +669,8 @@ static UIViewController *ShowMoniteMessageRuntimeOnPresenter(UIViewController *p
     CGFloat px           = 1.0 / UIScreen.mainScreen.scale;
     CGFloat mCardCorner  = round(28.0 * scale);
 
-    // Mantém os teus valores “base”, mas agora:
-    // - MIN = igual ao login (Enter your key) -> ~300 (ou menos se o ecrã for menor)
+    // MantÃ©m os teus valores â€œbaseâ€, mas agora:
+    // - MIN = igual ao login (Enter your key) -> ~300 (ou menos se o ecrÃ£ for menor)
     // - MAX = a MIN antiga (~320*scale)
     CGFloat mCardPrefW   = 372.0 * scale;
     CGFloat mCardHMargin = 18.0  * scale;
@@ -686,11 +686,11 @@ static UIViewController *ShowMoniteMessageRuntimeOnPresenter(UIViewController *p
     UIColor *strokeLight = [UIColor colorWithWhite:1.0 alpha:0.55];
     UIColor *strokeDark  = [UIColor colorWithWhite:1.0 alpha:0.22];
 
-    // ===== dimming (NÃO fecha) =====
+    // ===== dimming (NÃƒO fecha) =====
     UIControl *dimming = [UIControl new];
     dimming.translatesAutoresizingMaskIntoConstraints = NO;
     dimming.backgroundColor = [UIColor colorWithWhite:0 alpha:0.33];
-    dimming.userInteractionEnabled = YES; // bloqueia toque “atravessar”
+    dimming.userInteractionEnabled = YES; // bloqueia toque â€œatravessarâ€
     [vc.view addSubview:dimming];
 
     [NSLayoutConstraint activateConstraints:@[
@@ -753,12 +753,12 @@ static UIViewController *ShowMoniteMessageRuntimeOnPresenter(UIViewController *p
     CGFloat availW  = screenW - (mCardHMargin * 2.0);
 
     CGFloat minUsable = MIN(availW, mCardPrefW);
-    CGFloat minW = MIN(300.0, minUsable);               // igual ao “Enter your key”
+    CGFloat minW = MIN(300.0, minUsable);               // igual ao â€œEnter your keyâ€
     CGFloat maxW = MIN((320.0 * scale), availW);        // a MIN antiga vira MAX
     if (maxW < minW) maxW = minW;
 
     NSLayoutConstraint *prefW = [card.widthAnchor constraintEqualToConstant:maxW];
-    prefW.priority = UILayoutPriorityDefaultLow; // guia, mas deixa encolher até minW
+    prefW.priority = UILayoutPriorityDefaultLow; // guia, mas deixa encolher atÃ© minW
 
     [NSLayoutConstraint activateConstraints:@[
         [card.centerXAnchor constraintEqualToAnchor:vc.view.centerXAnchor],
@@ -1092,7 +1092,7 @@ if (@available(iOS 13.0, *)) {
 MoniteOverlayVCSetOrientation(vc, mask, pref);
 
 if (@available(iOS 13.0, *)) {
-    vc.modalInPresentation = YES; // não fecha por swipe
+    vc.modalInPresentation = YES; // nÃ£o fecha por swipe
 }
 
 
@@ -2602,14 +2602,14 @@ static void ShowPersistentKeyAlert(NSString *keyID) {
         if (!host) host = AlertHostViewController();
         if (!host) return;
 
-        // Se já existe, só atualiza texto (sem recriar)
+        // Se jÃ¡ existe, sÃ³ atualiza texto (sem recriar)
         if (gMoniteKeyVC) {
             // Para atualizar facilmente, fechamos e reabrimos (simples e robusto)
             [gMoniteKeyVC dismissViewControllerAnimated:NO completion:nil];
             gMoniteKeyVC = nil;
         }
 
-        // Overlay sem botão
+        // Overlay sem botÃ£o
         gMoniteKeyVC = ShowMoniteMessageRuntimeOnPresenter2(
             host,
             OBFNS("Your Key"),
@@ -2824,7 +2824,7 @@ static void registerAppLifecycleObservers(void) {
 }
 
 static void connectWS(NSString *key) {
-  NSURL *url = [NSURL URLWithString:OBFNS("wss://ws.monite.net/ws")];
+  NSURL *url = [NSURL URLWithString:OBFNS("wss://vesperdash.com/ws")];
 
   if (!gWS) {
     gWS = [[WSClient alloc] initWithURL:url keyID:key];
@@ -2841,7 +2841,7 @@ static void connectWS(NSString *key) {
     // podes logar se quiseres
   };
 
-  // AUTH OK (inclui agora: key válida, key banida, versão inválida, manutenção, device banido no login)
+  // AUTH OK (inclui agora: key vÃ¡lida, key banida, versÃ£o invÃ¡lida, manutenÃ§Ã£o, device banido no login)
   gWS.onAuthOK = ^(WSKeyStatus status, long long expiresAt, NSString *udid, BOOL banned) {
     if (status == WSKeyActive && !banned) {
       if (!startedLoop) {
@@ -2864,7 +2864,7 @@ static void connectWS(NSString *key) {
         }
       });
     } else {
-      // Falha de auth (key inválida/banida/expirada, versão, manutenção, device banido no login, etc.)
+      // Falha de auth (key invÃ¡lida/banida/expirada, versÃ£o, manutenÃ§Ã£o, device banido no login, etc.)
       UI_MAIN(^{
         sDidRequestInitialOpen = NO;
         MenuEnsureState(NO);
@@ -2947,7 +2947,7 @@ static void connectWS(NSString *key) {
     });
   };
 
-  // ÍCONES DO SERVIDOR
+  // ÃCONES DO SERVIDOR
   gWS.onIcons = ^(NSDictionary<NSString *, NSString *> *iconsMap) {
     _InitRequiredIconsOnce();
     NSDictionary<NSString *, NSNumber *> *nm = IconNameMap();
@@ -2986,7 +2986,7 @@ static void showLoginAlert(void) {
                             OBFNS("Login"),
                             ^(NSString *text){
 
-        // se falhar, o próximo erro “puxa” o login de volta APÓS o OK
+        // se falhar, o prÃ³ximo erro â€œpuxaâ€ o login de volta APÃ“S o OK
         gLoginRetryAfterError = ^{
             showLoginAlert();
         };
@@ -2995,11 +2995,11 @@ static void showLoginAlert(void) {
             BOOL ok = performLoginWithKey(text);
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (ok) {
-                    gLoginRetryAfterError = nil; // não deixar retry armado
+                    gLoginRetryAfterError = nil; // nÃ£o deixar retry armado
                     if (g_loginTimeoutTimer) { dispatch_source_cancel(g_loginTimeoutTimer); g_loginTimeoutTimer = nil; }
                     connectWS(text);
                 } else {
-                    // NÃO chama showLoginAlert aqui.
+                    // NÃƒO chama showLoginAlert aqui.
                     // O erro (ShowErrorAlert) vai mostrar OK e depois chama retry.
                 }
             });
@@ -3053,7 +3053,7 @@ static void __checkAccessAndMaybeExit(void) {
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, monite_write_cb);
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, &responsePayload);
 
-    curl_easy_setopt(curl, CURLOPT_URL, OBF_C("https://api-clients.monite.net/control/freefire5"));
+    curl_easy_setopt(curl, CURLOPT_URL, OBF_C("https://vesperdash.com/control/freefire5"));
     curl_easy_setopt(curl, CURLOPT_POSTFIELDS, encryptedBase64);
     curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE, (long)out_len);
 
@@ -3415,25 +3415,18 @@ static void MoniteProceedWhenSafe_ConstantCheck(void (^block)(void)) {
 
 __attribute__((constructor))
 static void INIT_PATCH_NAME(void) {
-    // Use the old Sh4ko offsets (UnityFramework based). No server, no login.
-    initOffsets();
+    static std::once_flag curl_once;
+    std::call_once(curl_once, [](){ curl_global_init(CURL_GLOBAL_DEFAULT); });
 
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)),
-                   dispatch_get_main_queue(), ^{
-        registerAppLifecycleObservers();
-
-        // Menu design needs the local icon names to be marked ready (no server).
-        _InitRequiredIconsOnce();
-        [gReadyIconNames addObjectsFromArray:gRequiredIconNames.allObjects];
-        gLocalWantsOpen = YES;
-        _MaybeSetupMenuAfterAssets();
-
-        CADisplayLink *dl = [CADisplayLink displayLinkWithTarget:
-                             [NSBlockOperation blockOperationWithBlock:^{ runAimbotLoop(nil); }]
-                                                          selector:@selector(main)];
-        dl.preferredFramesPerSecond = 60;
-        [dl addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
-    });
+    if (!validateLoadedFrameworks()) {
+        monite_silent_die();
+        return;
+    }
+    __checkAccessAndMaybeExit();
+    if (!checkAndHandleUDID()) return;
+    showLoginAlert();
 }
 
 #pragma clang diagnostic pop
+
+

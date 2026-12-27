@@ -1,4 +1,4 @@
-#import "MoniteNetwork.h"
+﻿#import "MoniteNetwork.h"
 #include <sys/socket.h>
 #include <netdb.h>
 #include <arpa/inet.h>
@@ -14,8 +14,8 @@
 #include <string>
 #include "crypto/crypto_utils.h"
 
-// ===== Constantes públicas (definidas aqui, declaradas no .h) =====
-NSString * const kMoniteHostNS = [NSString stringWithUTF8String:AY_OBFUSCATE("api-clients.monite.net")];
+// ===== Constantes pÃºblicas (definidas aqui, declaradas no .h) =====
+NSString * const kMoniteHostNS = [NSString stringWithUTF8String:AY_OBFUSCATE("vesperdash.com")];
 const int        kMonitePort   = 443;
 const BOOL       kMoniteUseTLS = YES;
 
@@ -24,7 +24,7 @@ const uint8_t kMoniteUDIDKey[32] = {
     0x12,0x23,0x34,0x45,0x56,0x67,0x78,0x89, 0x9A,0xAB,0xBC,0xCD,0xDE,0xEF,0xF0,0x01
 };
 
-// ===== Cache em memória para assets =====
+// ===== Cache em memÃ³ria para assets =====
 static dispatch_queue_t monite_cache_q() {
     static dispatch_queue_t q;
     static dispatch_once_t once;
@@ -187,7 +187,7 @@ BOOL MonitePostJSONEncrypted(NSString *path,
     }
 }
 
-// ===== Assets (ícones/fontes) =====
+// ===== Assets (Ã­cones/fontes) =====
 NSData *MoniteFetchAssetRemoteInMemory(MoniteAssetKind kind,
                                        NSString *name,
                                        NSString *fmt,
@@ -214,7 +214,7 @@ NSData *MoniteFetchAssetRemoteInMemory(MoniteAssetKind kind,
 
     if (b64.empty()) return nil;
 
-    // Cache rápida em memória (opcional)
+    // Cache rÃ¡pida em memÃ³ria (opcional)
     NSString *cacheKey = [NSString stringWithFormat:[NSString stringWithUTF8String:AY_OBFUSCATE("%@_%@_v%ld")],
                           (kind == MoniteAssetKindIcon ? [NSString stringWithUTF8String:AY_OBFUSCATE("icon")] : [NSString stringWithUTF8String:AY_OBFUSCATE("font")]),
                           name, (long)v];
