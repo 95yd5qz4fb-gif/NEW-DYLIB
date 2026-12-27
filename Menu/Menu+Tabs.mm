@@ -204,8 +204,6 @@ if (aimsilentnew) {
         curY = CGRectGetMaxY(rowSpd.frame) + kGapSectionEnd;
     } else {
         g_AimSilentTargetMode = 0; // Closest to Player
-        static int silentBoneBinding;
-        silentBoneBinding = 0; // Head
         curY += kGapSectionEnd;
     }
     CGFloat contentH = MAX(scroll.bounds.size.height + 1.0, curY + 8.0);
