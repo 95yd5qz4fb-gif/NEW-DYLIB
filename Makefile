@@ -17,14 +17,14 @@ RIOSSM_FILES = Cheat/Offsets.cpp teste.mm Menu/OSCompat.mm WSClient.mm Cheat/pat
 RIOSSM_CFLAGS += -fobjc-arc \
                  -I$(THEOS_PROJECT_DIR) \
                  -I$(THEOS_PROJECT_DIR)/curl/Headers
-RIOSSM_CXXFLAGS += -fexceptions -DJSON_NOEXCEPTION -DMONO_FORCE_NO_EXCEPTIONS \
+RIOSSM_CXXFLAGS += -fexceptions -DJSON_NOEXCEPTION -DMONO_FORCE_NO_EXCEPTIONS -fno-modules \
                    -I$(THEOS_PROJECT_DIR) \
                    -I$(THEOS_PROJECT_DIR)/curl/Headers
 
 RIOSSM_LDFLAGS += Bypass/MoniteAPI.a curl/curl -lz -lc++ -lobjc -lSystem -lresolv
 
 RIOSSM_CCFLAGS = -std=gnu++17 -fno-rtti -DNDEBUG
-RIOSSM_CFLAGS  += -Wno-deprecated-declarations -Wno-unused-variable -Wno-unused-value -fno-modules
+RIOSSM_CFLAGS  += -Wno-deprecated-declarations -Wno-unused-variable -Wno-unused-value -fno-modules -Wno-module-import-in-extern-c
 
 ADDITIONAL_CFLAGS    += -Os -ffunction-sections -fdata-sections -fvisibility=hidden -fvisibility-inlines-hidden -fno-rtti
 ADDITIONAL_OBJCFLAGS += -fobjc-arc
