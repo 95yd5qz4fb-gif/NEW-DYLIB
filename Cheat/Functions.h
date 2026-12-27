@@ -193,11 +193,12 @@ void* Camera_main() {
 }
 
 Quaternion GetRotation(void* transform) {
-    Quaternion out;
-    if (!transform) return out;
-    void (*func)(void*, Quaternion*) = (void (*)(void*, Quaternion*))getRealOffset(Offsets::GetRotation);
-    if (func) func(transform, &out);
-    return out;
+    if (!transform) return Quaternion();
+    // Same method as the reference SDK: build rotation from GetForward (no GetRotation offset used)
+    typedef Vector3 (*tGetForward)(void*);
+    static tGetForward fn = (tGetForward)getRealOffset(Offsets::GetForward);
+    Vector3 forward = fn ? fn(transform) : Vector3(0, 0, 1);
+    return Quaternion::LookRotation(forward, Vector3(0, 1, 0));
 }
 
 bool get_isLocalTeam(void* player) {
@@ -329,7 +330,11 @@ static Vector3 GetBonePos(void* player, uintptr_t offset) {
     void* (*fn)(void*) = (void* (*)(void*))getRealOffset(offset);
     if (!fn) return Vector3::Zero();
     void* tf = fn(player);
-    return tf ? Transform_GetPosition(tf) : Vector3::Zero();
+    if (!tf) return Vector3::Zero();
+    // Same path as the reference SDK: get_position(Component_GetTransform(tf))
+    void* ctf = Component_GetTransform(tf);
+    if (ctf) return get_position(ctf);
+    return Transform_GetPosition(tf);
 }
 
 Vector3 GetHipPosition(void* player)            { return GetBonePos(player, 0x5BB5EE4); }

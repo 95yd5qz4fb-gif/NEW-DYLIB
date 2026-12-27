@@ -2431,6 +2431,8 @@ void TryRequestMenuClose(void) {
 }
 
 void runAimbotLoop(CADisplayLink *displayLink) {
+    // Do not call game functions until UnityFramework is mapped and offsets resolve.
+    if (getRealOffset(Offsets::CurrentMatch) == 0) return;
     if (Aimbot) AimbotRun();
     ESPRun();
 }

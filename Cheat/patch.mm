@@ -91,7 +91,7 @@ uintptr_t getAbsoluteAddress(const char* fileName, uintptr_t address) {
 #ifdef __cplusplus
         info = getMemoryFileInfo(std::string("UnityFramework"));
 #endif
-        if (info.address == 0) info = getBaseInfo();
+        // No fallback to the main app binary: these offsets are UnityFramework-relative only.
     }
     if (info.address == 0) return 0;
     return (uintptr_t)(info.address + (long long)address);
