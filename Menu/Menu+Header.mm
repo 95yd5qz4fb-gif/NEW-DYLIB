@@ -43,16 +43,13 @@ static inline UIImage *_ObfuscatedSystemImage(NSString *name) {
 - (void)_requestCloseFromServer { TryRequestMenuClose(); }
 
 - (UIImage *)_tabIcon:(MenuTab)tab {
-    static NSString *kScope = nil, *kEye = nil, *kShipping = nil, *kGear = nil, *kPerson = nil, *kFlame = nil, *kCourt = nil, *kHammer = nil;
+    static NSString *kScope = nil, *kEye = nil, *kGear = nil, *kPerson = nil, *kHammer = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         kScope    = OBFNS("scope");
         kEye      = OBFNS("eye");
-        kShipping = OBFNS("shippingbox");
         kGear     = OBFNS("gearshape");
         kPerson   = OBFNS("person");
-        kFlame    = OBFNS("flame");
-        kCourt    = OBFNS("sportscourt");
     });
     switch (tab) {
         case MenuTabAimbot:   return IconAimbotB64()   ?: _ObfuscatedSystemImage(kScope);
