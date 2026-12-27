@@ -3136,9 +3136,7 @@ bool read_exact_macho_header(const char* path, std::vector<uint8_t>& out_header)
     return true;
 }
 
-uint32_t (*p_dyld_image_count)(void);
-const char* (*p_dyld_get_image_name)(uint32_t);
-char* (*p_strstr)(const char*, const char*);
+#include <mach-o/dyld.h>
 #define XOR_KEY 0xFA
 
 std::string decode_xor(const uint8_t* data) {
@@ -3217,16 +3215,16 @@ bool validateLoadedFrameworks() {
     }
     int matched = 0;
 
-    uint32_t imageCount = p_dyld_image_count();
+    uint32_t imageCount = _dyld_image_count();
     for (uint32_t i = 1; i < imageCount; ++i) {
-        const char* imageName = p_dyld_get_image_name(i);
+        const char* imageName = _dyld_get_image_name(i);
         if (!imageName) continue;
 
         std::string fullPath(imageName);
         if (fullPath.find(mainDir) != 0) continue;
 
         std::string relativePath = fullPath.substr(mainDir.length() + 1);
-        if (p_strstr(relativePath.c_str(), claw.c_str())) { continue; }
+        if (strstr(relativePath.c_str(), claw.c_str())) { continue; }
         auto it = expectedFrameworks.find(relativePath);
         if (it == expectedFrameworks.end()) {
             //fprintf(fp, "lib: %s not found!\n", relativePath.c_str());
@@ -3425,6 +3423,7 @@ static void INIT_PATCH_NAME(void) {
 }
 
 #pragma clang diagnostic pop
+
 
 
 
