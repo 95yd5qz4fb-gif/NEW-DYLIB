@@ -88,7 +88,10 @@ uintptr_t getAbsoluteAddress(const char* fileName, uintptr_t address) {
         info = getMemoryFileInfoC(fileName);
 #endif
     } else {
-        info = getBaseInfo();
+#ifdef __cplusplus
+        info = getMemoryFileInfo(std::string("UnityFramework"));
+#endif
+        if (info.address == 0) info = getBaseInfo();
     }
     if (info.address == 0) return 0;
     return (uintptr_t)(info.address + (long long)address);

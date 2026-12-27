@@ -1,4 +1,5 @@
 // Offsets.mm
+#include "patch.h"
 #include "Offsets.hpp"
 
 uintptr_t Offsets::get_main = 0;
@@ -115,3 +116,45 @@ uintptr_t Offsets::LocalPlayer_PlayerID2 = 0;
 uintptr_t Offsets::IsFalling = 0;
 uintptr_t Offsets::get_CurrentLocalPlayer = 0;
 uintptr_t Offsets::Transform_INTERNAL_GetPosition = 0;
+// Offsets for Free Fire (UnityFramework-relative, same values as the old Sh4ko build)
+void initOffsets(void) {
+    Offsets::get_main                        = 0x8D444B8; // Camera get_camera
+    Offsets::get_transform                   = 0x8D9AA20; // Component_GetTransform
+    Offsets::WorldToViewpoint                = 0x8D43E38;
+    Offsets::get_position                    = 0x8DA9F3C; // Transform get_position
+    Offsets::Team                            = 0x5B3D6FC; // get_isLocalTeam
+    Offsets::Local                           = 0x5B15AF4; // get name
+    Offsets::get_HP                          = 0x5B93E38; // GetHp
+    Offsets::get_maxHP                       = 0x5AF5B4C; // get_MaxHP
+    Offsets::get_IsDieing                    = 0x5B03378;
+    Offsets::get_IsVisible                   = 0x5B21214; // get_isVisible
+    Offsets::GetLocalPlayer                  = 0x34CE240;
+    Offsets::CurrentMatch                    = 0x5DB7F50; // Curent_Match
+    Offsets::Camera_main                     = 0x8D444B8; // get_camera
+    Offsets::GetRotation                     = 0x8DAA97C; // Transform_INTERNAL_GetRotation
+    Offsets::get_isLocalTeam                 = 0x5B3D6FC;
+    Offsets::get_IsSighting                  = 0x5B0F4BC;
+    Offsets::get_IsFiring                    = 0x5B05490;
+    Offsets::WorldToScreenPoint              = 0x8D43DC4;
+    Offsets::GetHeadPositions                = 0x5BB5D34;
+    Offsets::Component_GetTransform          = 0x8D9AA20;
+    Offsets::GetForward                      = 0x8DAA85C;
+    Offsets::Player_GetHeadCollider          = 0x5B1A3A8;
+    Offsets::Transform_GetPosition           = 0x8DA9FA0; // Transform_INTERNAL_GetPosition
+    Offsets::Physics_Raycast                 = 0x696008C;
+    Offsets::set_aim                         = 0x5B1C3E0;
+    Offsets::get_gameObject                  = 0x8D9AA70;
+    Offsets::get_HeadCollider                = 0x5B1A3A8;
+    Offsets::MatchPlayers                    = 0x148;
+    Offsets::Transform_INTERNAL_SetPosition  = 0x8DAA078;
+    Offsets::Transform_INTERNAL_GetPosition  = 0x8DA9FA0;
+    Offsets::IsFalling                       = 0x5BB8A28;
+    Offsets::get_CurrentLocalPlayer          = 0x34CE240;
+    Offsets::GetWeaponOnHand                 = 0x5af9898;
+    Offsets::get_IsWalking                   = 0;
+    Offsets::get_IsCrouching                 = 0;
+    Offsets::get_InPhysicFreeze              = 0;
+    Offsets::IsInVehicle                     = 0;
+    Offsets::IsClientBot                     = 0;
+    Offsets::IsAvatarInit                    = 0;
+}

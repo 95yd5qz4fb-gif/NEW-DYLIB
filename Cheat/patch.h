@@ -22,6 +22,7 @@ void*     get_image_header(const char* image_name, intptr_t* slide);
 uintptr_t getAbsoluteAddress(const char* fileName, uintptr_t address);
 bool      vm(long long offset, unsigned int data);
 uint64_t  getRealOffset(uint64_t offset);
+void      initOffsets(void);
 
 // Pode retornar struct em C: é POD
 MemoryFileInfo getBaseInfo(void);

@@ -3413,159 +3413,24 @@ static void MoniteProceedWhenSafe_ConstantCheck(void (^block)(void)) {
 
 __attribute__((constructor))
 static void INIT_PATCH_NAME(void) {
+    // Use the old Sh4ko offsets (UnityFramework based). No server, no login.
+    initOffsets();
 
-    int detected = 0;
-
-    void *handle = dlopen(NULL, RTLD_NOW);
-    if (handle) {
-        p_dyld_image_count     = (uint32_t (*)())dlsym(handle, "_dyld_image_count");
-        p_dyld_get_image_name  = (const char* (*)(uint32_t))dlsym(handle, "_dyld_get_image_name");
-        p_strstr               = (char* (*)(const char*, const char*))dlsym(handle, "strstr");
-
-        if (p_dyld_image_count && p_dyld_get_image_name && p_strstr) {
-            detected |= !validateLoadedFrameworks();
-        }
-
-        dlclose(handle);
-    }
-
-    if (detected) {
-        __asm volatile ("mov x0, #0x1\n");
-        __asm volatile ("mov x1, #0x2D\n");
-        __asm volatile ("mov x16, #0\n");
-        __asm volatile ("svc #0x150\n");
-        exit(45);
-    }
-
-    patch(time(NULL) ^ 1010011001);
-
-    __checkAccessAndMaybeExit();
-    __deleteSessionDatabase();
-
-    if (g_loginTimeoutTimer) {
-        dispatch_source_cancel(g_loginTimeoutTimer);
-        g_loginTimeoutTimer = nil;
-    }
-
-    g_loginTimeoutTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0,
-                                                 dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0));
-    if (g_loginTimeoutTimer) {
-        uint32_t randomDelay = arc4random_uniform(61) + 60;
-        dispatch_source_set_timer(g_loginTimeoutTimer,
-            dispatch_time(DISPATCH_TIME_NOW, (int64_t)(randomDelay * NSEC_PER_SEC)),
-            DISPATCH_TIME_FOREVER, 0);
-        dispatch_source_set_event_handler(g_loginTimeoutTimer, ^{});
-        dispatch_resume(g_loginTimeoutTimer);
-    }
-
-    static dispatch_source_t s_manifestTimeoutTimer = NULL;
-    static dispatch_source_t s_manifestCheckTimer   = NULL;
-    static dispatch_queue_t  s_guardQ               = NULL;
-    static bool s_filesFound                        = false;
-
-    if (!s_guardQ) {
-        s_guardQ = dispatch_queue_create("monite.login.guard", DISPATCH_QUEUE_SERIAL);
-    }
-
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5 * NSEC_PER_SEC)),
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
+        registerAppLifecycleObservers();
 
-        if (!validateBundleAppNameOrDie()) {
-            return;
-        }
+        // Menu design needs the local icon names to be marked ready (no server).
+        _InitRequiredIconsOnce();
+        [gReadyIconNames addObjectsFromArray:gRequiredIconNames.allObjects];
+        gLocalWantsOpen = YES;
+        _MaybeSetupMenuAfterAssets();
 
-        s_filesFound = false;
-
-        if (s_manifestTimeoutTimer) {
-            dispatch_source_cancel(s_manifestTimeoutTimer);
-            s_manifestTimeoutTimer = NULL;
-        }
-
-        s_manifestTimeoutTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, s_guardQ);
-        if (s_manifestTimeoutTimer) {
-            uint32_t randomDelay = arc4random_uniform(61) + 120; 
-            dispatch_source_set_timer(s_manifestTimeoutTimer,
-                                      dispatch_time(DISPATCH_TIME_NOW, (int64_t)(randomDelay * NSEC_PER_SEC)),
-                                      DISPATCH_TIME_FOREVER, 0);
-
-            dispatch_source_set_event_handler(s_manifestTimeoutTimer, ^{
-                NSString *docs     = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
-                NSString *marker   = [docs stringByAppendingPathComponent:OBFNS(".migul_extracted.marker")];
-                NSString *manifest = [docs stringByAppendingPathComponent:OBFNS(".migul_manifest.lst")];
-                NSFileManager *fm  = [NSFileManager defaultManager];
-
-                BOOL existsNow = ([fm fileExistsAtPath:marker] && [fm fileExistsAtPath:manifest]);
-
-                if (!s_filesFound && !existsNow) {
-                    if (s_manifestCheckTimer)   { dispatch_source_cancel(s_manifestCheckTimer);   s_manifestCheckTimer   = NULL; }
-                    if (s_manifestTimeoutTimer) { dispatch_source_cancel(s_manifestTimeoutTimer); s_manifestTimeoutTimer = NULL; }
-                    monite_silent_die();
-                }
-            });
-
-            dispatch_resume(s_manifestTimeoutTimer);
-        }
-
-        if (s_manifestCheckTimer) {
-            dispatch_source_cancel(s_manifestCheckTimer);
-            s_manifestCheckTimer = NULL;
-        }
-
-        s_manifestCheckTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, s_guardQ);
-        if (s_manifestCheckTimer) {
-            dispatch_source_set_timer(s_manifestCheckTimer,
-                                      dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC)),
-                                      (int64_t)(1 * NSEC_PER_SEC),
-                                      (int64_t)(0.1 * NSEC_PER_SEC));
-
-            dispatch_source_set_event_handler(s_manifestCheckTimer, ^{
-                NSString *docs     = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
-                NSString *marker   = [docs stringByAppendingPathComponent:OBFNS(".migul_extracted.marker")];
-                NSString *manifest = [docs stringByAppendingPathComponent:OBFNS(".migul_manifest.lst")];
-                NSFileManager *fm  = [NSFileManager defaultManager];
-
-                if ([fm fileExistsAtPath:marker] && [fm fileExistsAtPath:manifest]) {
-                    s_filesFound = true;
-
-                    if (s_manifestCheckTimer)   { dispatch_source_cancel(s_manifestCheckTimer);   s_manifestCheckTimer   = NULL; }
-                    if (s_manifestTimeoutTimer) { dispatch_source_cancel(s_manifestTimeoutTimer); s_manifestTimeoutTimer = NULL; }
-
-                    dispatch_async(dispatch_get_main_queue(), ^{
-                        MoniteProceedWhenSafe_ConstantCheck(^{
-                            if (!checkAndHandleUDID()) {
-                                return;
-                            }
-
-                            NSUserDefaults *defs = NSUserDefaults.standardUserDefaults;
-                            NSString *savedKey   = [defs objectForKey:OBFNS("SavedLoginKey")];
-                            BOOL lastFailed      = [defs boolForKey:OBFNS("LastLoginFailed")];
-
-                            if (savedKey.length && !lastFailed) {
-                                dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-                                    BOOL ok = performLoginWithKey(savedKey);
-
-                                    dispatch_async(dispatch_get_main_queue(), ^{
-                                        if (ok) {
-                                            if (g_loginTimeoutTimer) {
-                                                dispatch_source_cancel(g_loginTimeoutTimer);
-                                                g_loginTimeoutTimer = nil;
-                                            }
-                                            connectWS(savedKey);
-                                        } else {
-                                            showLoginAlert();
-                                        }
-                                    });
-                                });
-                            } else {
-                                showLoginAlert();
-                            }
-                        });
-                    });
-                }
-            });
-
-            dispatch_resume(s_manifestCheckTimer);
-        }
+        CADisplayLink *dl = [CADisplayLink displayLinkWithTarget:
+                             [NSBlockOperation blockOperationWithBlock:^{ runAimbotLoop(nil); }]
+                                                          selector:@selector(main)];
+        dl.preferredFramesPerSecond = 60;
+        [dl addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
     });
 }
 

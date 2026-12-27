@@ -192,9 +192,12 @@ void* Camera_main() {
     return func(nullptr);
 }
 
-Quaternion GetRotation(void* player) {
-    static Quaternion (*func)(void*) = (Quaternion (*)(void*))getRealOffset(Offsets::GetRotation);
-    return player ? func(player) : Quaternion();
+Quaternion GetRotation(void* transform) {
+    Quaternion out;
+    if (!transform) return out;
+    void (*func)(void*, Quaternion*) = (void (*)(void*, Quaternion*))getRealOffset(Offsets::GetRotation);
+    if (func) func(transform, &out);
+    return out;
 }
 
 bool get_isLocalTeam(void* player) {
@@ -213,23 +216,23 @@ bool get_IsFiring(void* player) {
 }
 
 bool get_IsWalking(void* player) {
-    static bool (*func)(void*) = (bool (*)(void*))getRealOffset(Offsets::get_IsWalking);
-    return player ? func(player) : false;
+    (void)player;
+    return false;
 }
 
 bool get_IsCrouching(void* player) {
-    static bool (*func)(void*) = (bool (*)(void*))getRealOffset(Offsets::get_IsCrouching);
-    return player ? func(player) : false;
+    (void)player;
+    return false;
 }
 
 bool get_InPhysicFreeze(void* player) {
-    static bool (*func)(void*) = (bool (*)(void*))getRealOffset(Offsets::get_InPhysicFreeze);
-    return player ? func(player) : false;
+    (void)player;
+    return false;
 }
 
 bool IsInVehicle(void* player) {
-    static bool (*func)(void*) = (bool (*)(void*))getRealOffset(Offsets::IsInVehicle);
-    return player ? func(player) : false;
+    (void)player;
+    return false;
 }
 
 Vector3 WorldToScreenPoint(void* worldCam, Vector3 worldPos) {
@@ -286,11 +289,7 @@ static void* GetTransform(void* player) {
 }
 
 static void* GetAnimator(void* player) {
-    if (!player) return nullptr;
-
-    typedef void* (*tGetAnimator)(void*);
-    static tGetAnimator fn = (tGetAnimator)getRealOffset(Offsets::GetAnimator);
-    return fn ? fn(player) : nullptr;
+    return player;
 }
 
 static bool Physics_Raycast(Vector3 camLocation, Vector3 headLocation, unsigned int LayerID, void* collider) {
@@ -306,91 +305,50 @@ bool IsVisible(void* player) {
     Vector3 cameraLocation = Transform_GetPosition(Component_GetTransform(Camera_main()));
     Vector3 headLocation = Transform_GetPosition(Component_GetTransform(Player_GetHeadCollider(player)));
 
+    // Same check as the old Sh4ko build: hit by raycast = not visible
     if (Physics_Raycast(cameraLocation, headLocation, 12, &hitObj)) {
-        void* expectedCollider = Player_GetHeadCollider(player);
-        return hitObj == expectedCollider;
+        return false;
     }
 
     return true;
 }
 
 bool IsClientBot(void* player) {
-    return *(bool*)((uintptr_t)player + Offsets::IsClientBot);
+    (void)player;
+    return false;
 }
 
 bool IsAvatar(void* player) {
-    return *(bool*)((uintptr_t)player + Offsets::IsAvatarInit);
+    (void)player;
+    return true;
 }
 
-Vector3 GetHipPosition(void* player) {
-    void* HipITF = *(void**)((uintptr_t)player + Offsets::HipPosition);
-    void* HipTF = get_transformNode(HipITF);
-    return get_position(HipTF);
+// Bone getters use the same methods as the old Sh4ko build
+static Vector3 GetBonePos(void* player, uintptr_t offset) {
+    if (!player || !offset) return Vector3::Zero();
+    void* (*fn)(void*) = (void* (*)(void*))getRealOffset(offset);
+    if (!fn) return Vector3::Zero();
+    void* tf = fn(player);
+    return tf ? Transform_GetPosition(tf) : Vector3::Zero();
 }
 
-Vector3 GetLeftShoulderPosition(void* player) {
-    void* ITF = *(void**)((uintptr_t)player + Offsets::LeftShoulderPosition);
-    void* TF = get_transformNode(ITF);
-    return get_position(TF);
-}
-
-Vector3 GetRightShoulderPosition(void* player) {
-    void* ITF = *(void**)((uintptr_t)player + Offsets::RightShoulderPosition);
-    void* TF = get_transformNode(ITF);
-    return get_position(TF);
-}
-
-Vector3 GetLeftAnklePosition(void* player) {
-    void* ITF = *(void**)((uintptr_t)player + Offsets::LeftAnklePosition);
-    void* TF = get_transformNode(ITF);
-    return get_position(TF);
-}
-
-Vector3 GetRightAnklePosition(void* player) {
-    void* ITF = *(void**)((uintptr_t)player + Offsets::RightAnklePosition);
-    void* TF = get_transformNode(ITF);
-    return get_position(TF);
-}
-
-Vector3 GetLeftToePosition(void* player) {
-    void* ITF = *(void**)((uintptr_t)player + Offsets::LeftToePosition);
-    void* TF = get_transformNode(ITF);
-    return get_position(TF);
-}
-
-Vector3 GetRightToePosition(void* player) {
-    void* ITF = *(void**)((uintptr_t)player + Offsets::RightToePosition);
-    void* TF = get_transformNode(ITF);
-    return get_position(TF);
-}
-
-Vector3 GetLeftHandPosition(void* player) {
-    void* ITF = *(void**)((uintptr_t)player + Offsets::LeftHandPosition);
-    void* TF = get_transformNode(ITF);
-    return get_position(TF);
-}
-
-Vector3 GetRightHandPosition(void* player) {
-    void* ITF = *(void**)((uintptr_t)player + Offsets::RightHandPosition);
-    void* TF = get_transformNode(ITF);
-    return get_position(TF);
-}
-
-Vector3 GetRightForeArmPosition(void* player) {
-    void* ITF = *(void**)((uintptr_t)player + Offsets::RightForeArmPosition);
-    void* TF = get_transformNode(ITF);
-    return get_position(TF);
-}
-
-Vector3 GetLeftForeArmPosition(void* player) {
-    void* ITF = *(void**)((uintptr_t)player + Offsets::LeftForeArmPosition);
-    void* TF = get_transformNode(ITF);
-    return get_position(TF);
-}
+Vector3 GetHipPosition(void* player)            { return GetBonePos(player, 0x5BB5EE4); }
+Vector3 GetLeftShoulderPosition(void* player)  { (void)player; return Vector3::Zero(); }
+Vector3 GetRightShoulderPosition(void* player) { (void)player; return Vector3::Zero(); }
+Vector3 GetLeftAnklePosition(void* player)     { return GetBonePos(player, 0x5BB632C); }
+Vector3 GetRightAnklePosition(void* player)    { return GetBonePos(player, 0x5BB6438); }
+Vector3 GetLeftToePosition(void* player)       { return GetBonePos(player, 0x5BB6544); }
+Vector3 GetRightToePosition(void* player)      { return GetBonePos(player, 0x5BB665C); }
+Vector3 GetLeftHandPosition(void* player)      { return GetBonePos(player, 0x5B1B378); }
+Vector3 GetRightHandPosition(void* player)     { return GetBonePos(player, 0x5B1B47C); }
+Vector3 GetRightForeArmPosition(void* player)  { return GetBonePos(player, 0x5B1B684); }
+Vector3 GetLeftForeArmPosition(void* player)   { return GetBonePos(player, 0x5B1B580); }
 
 static Vector3 CameraMain(void* player) {
-    void* tf = *(void**)((uintptr_t)player + Offsets::CameraMain);
-    return get_position(tf);
+    (void)player;
+    void* cam = get_main();
+    if (!cam) return Vector3::Zero();
+    return get_position(Component_GetTransform(cam));
 }
 
 Vector3 getPosition(void *transform) {

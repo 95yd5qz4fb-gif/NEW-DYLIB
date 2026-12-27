@@ -393,12 +393,6 @@ std::vector<void*> GetEnemies(void* match) {
     if (!match) return enemies;
 
 
-    const bool spect = IsSpectating_Strong_Debounced(match);
-    if (spect && norenderespandaimbot) {
-        ClearBoneHistory();
-        return enemies;
-    }
-
 
     void* localPlayer = GetLocalPlayer(match);
     if (!localPlayer) return enemies;
@@ -545,7 +539,7 @@ void AimbotRun() {
         bool crouching = get_IsCrouching(LocalPlayer);
 
         if (AimWhen == 0 || (AimWhen == 1 && firing) || (AimWhen == 2 && scoped) || (AimWhen == 3 && walking) || (AimWhen == 4 && crouching)) {
-            set_aim_manual(LocalPlayer, finalRot);
+            set_aim(LocalPlayer, finalRot);
         }
     } else {
         targetEnemy = nullptr;
