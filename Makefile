@@ -1,56 +1,33 @@
 # Makefile
 
-export THEOS ?= /var/jb/var/mobile/theos
-export CC = ccache gcc
-export CXX = ccache g++
-ARCHS = arm64
-
-DEBUG = 0
-FINALPACKAGE = 1
-FOR_RELEASE = 1
+export THEOS ?= $(HOME)/theos
+TARGET := iphone:clang:latest:15.0
+INSTALL_TARGET_PROCESSES = SpringBoard freefireth
 THEOS_PACKAGE_SCHEME = rootless
-THEOS_LEAN_AND_MEAN = 1
-THEOS_NO_DEFAULTS = 1
-TARGET = iphone:clang:latest:13.0
+ARCHS = arm64
 
 include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME = RIOSSM
 
-$(TWEAK_NAME)_INSTALL_TARGET_PROCESSES = UnityFramework
+crypto_src = $(wildcard crypto/*.c)
+menu_src = $(wildcard Menu/*.mm)
 
+RIOSSM_FILES = Cheat/Offsets.cpp teste.mm Menu/OSCompat.mm WSClient.mm Cheat/patch.mm MoniteNetwork.mm Icons.m WSLightCrypto.m $(crypto_src) $(menu_src)
+RIOSSM_CFLAGS += -fobjc-arc \
+                 -I$(THEOS_PROJECT_DIR) \
+                 -I$(THEOS_PROJECT_DIR)/curl/Headers
+RIOSSM_CXXFLAGS += -fexceptions -DJSON_NOEXCEPTION -DMONO_FORCE_NO_EXCEPTIONS \
+                   -I$(THEOS_PROJECT_DIR) \
+                   -I$(THEOS_PROJECT_DIR)/curl/Headers
 
-RIOSSM_LDFLAGS += Other/libdobby_fixed.a
+RIOSSM_LDFLAGS += Bypass/MoniteAPI.a curl/curl -lz -lc++ -lobjc -lSystem -lresolv
 
-ZEXIS_PATH = $(shell pwd)/Zexishook
+RIOSSM_CCFLAGS = -std=gnu++17 -fno-rtti -DNDEBUG
+RIOSSM_CFLAGS  += -Wno-deprecated-declarations -Wno-unused-variable -Wno-unused-value -fno-modules
 
-$(TWEAK_NAME)_CCFLAGS = -std=c++17 -fno-rtti -DNDEBUG -Wall -Wno-deprecated-declarations -Wno-unused-variable -Wno-unused-value -Wno-unused-function -fvisibility=hidden
-$(TWEAK_NAME)_CCFLAGS += -x objective-c++
-
-$(TWEAK_NAME)_LDFLAGS += JRMemory.framework/JRMemory
-
-
-
-
-$(TWEAK_NAME)_LDFLAGS += -w -undefined dynamic_lookup
-
-$(TWEAK_NAME)_LDFLAGS += -L$(ZEXIS_PATH) -lzexis
-
-$(TWEAK_NAME)_CFLAGS = -fobjc-arc -I$(ZEXIS_PATH) -Wall -Wno-deprecated-declarations -Wno-unused-variable -Wno-unused-value -Wno-unused-function -fvisibility=hidden -w
-
-$(TWEAK_NAME)_FRAMEWORKS = UIKit Foundation Security QuartzCore CoreGraphics CoreText AVFoundation Accelerate GLKit SystemConfiguration GameController
-
-$(TWEAK_NAME)_FILES = ImGuiDrawView.mm \
-    $(wildcard LoadView/*.mm) \
-    $(wildcard LoadView/*.m) \
-    $(wildcard IMGUI/*.cpp) \
-    $(wildcard IMGUI/*.mm) \
-    $(wildcard Antiban.mm) \
-    $(wildcard fishhook.c) \
-    $(wildcard oxorany/*.cpp) \
-    $(wildcard Hosts/*.m) \
-    $(wildcard Helper/*.cpp) \
-    $(wildcard Helper/*.mm)
-    
+ADDITIONAL_CFLAGS    += -Os -ffunction-sections -fdata-sections -fvisibility=hidden -fvisibility-inlines-hidden -fno-rtti
+ADDITIONAL_OBJCFLAGS += -fobjc-arc
+ADDITIONAL_LDFLAGS   += -Wl,-dead_strip -Wl,-x -Wl,-S -Wl,-no_function_starts -Wl,-no_data_in_code_info
 
 include $(THEOS_MAKE_PATH)/tweak.mk
