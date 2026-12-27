@@ -6,6 +6,7 @@
 #include <codecvt>
 #include <locale>
 #include <dlfcn.h>
+#include <vector>
 
 using namespace std;
 
@@ -235,18 +236,28 @@ template<typename K, typename V> struct Il2CppDictionary {
     int size;
 
     K *getKeys() {
+        if (!keys) return nullptr;
         return keys->getPointer();
     }
 
-    V *getValues() {
-        return values->getPointer();
+    // Same as the old Sh4ko build: copy only the live entries (size), not the array capacity.
+    std::vector<V> getValues() {
+        std::vector<V> ret;
+        if (!values || size <= 0) return ret;
+        ret.reserve(size);
+        for (int i = 0; i < size; i++) {
+            ret.push_back(values->m_Items[i]);
+        }
+        return ret;
     }
 
     int getNumKeys() {
+        if (!keys) return 0;
         return keys->getLength();
     }
 
     int getNumValues() {
+        if (!values) return 0;
         return values->getLength();
     }
 

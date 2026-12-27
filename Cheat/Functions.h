@@ -134,61 +134,70 @@ std::string monoStringToStdString(monoString* mStr) {
 
 void* get_main() {
     static void* (*func)() = (void *(*)())getRealOffset(Offsets::get_main);
+    if (!func) return nullptr;
     return func();
 }
 
 void* get_transform(void* obj) {
     static void* (*func)(void*) = (void *(*)(void *))getRealOffset(Offsets::get_transform);
+    if (!obj || !func) return nullptr;
     return func(obj);
 }
 
 void* get_transformNode(void* obj) {
     static void* (*func)(void*) = (void *(*)(void *))getRealOffset(Offsets::get_transformNode);
+    if (!obj || !func) return nullptr;
     return func(obj);
 }
 
 Vector3 WorldToViewpoint(void* cam, Vector3 pos, int eye) {
     static Vector3 (*func)(void*, Vector3, int) = (Vector3(*)(void *, Vector3, int))getRealOffset(Offsets::WorldToViewpoint);
+    if (!cam || !func) return Vector3::Zero();
     return func(cam, pos, eye);
 }
 
 Vector3 get_position(void* obj) {
     static Vector3 (*func)(void*) = (Vector3(*)(void *))getRealOffset(Offsets::get_position);
+    if (!obj || !func) return Vector3::Zero();
     return func(obj);
 }
 
 bool IsTeammate(void* player) {
     static bool (*func)(void*) = (bool (*)(void *))getRealOffset(Offsets::Team);
-    return player ? func(player) : false;
+    return (player && func) ? func(player) : false;
 }
 
 static auto IsFalling(void *player) {
     auto (*_IsFalling)(void *player) = (bool (*)(void *))getRealOffset(Offsets::IsFalling);
+    if (!_IsFalling || !player) return false;
     return _IsFalling(player);
 }
 
 bool get_IsDieing(void* player) {
     static bool (*func)(void*) = (bool (*)(void*))getRealOffset(Offsets::get_IsDieing);
-    return player ? func(player) : false;
+    return (player && func) ? func(player) : false;
 }
 
 bool get_IsVisible(void* player) {
     static bool (*func)(void*) = (bool (*)(void*))getRealOffset(Offsets::get_IsVisible);
-    return player ? func(player) : false;
+    return (player && func) ? func(player) : false;
 }
 
 void* GetLocalPlayer(void* game) {
     static void* (*func)(void*) = (void* (*)(void*))getRealOffset(Offsets::GetLocalPlayer);
+    if (!game || !func) return nullptr;
     return func(game);
 }
 
 void* Curent_Match() {
     static void* (*func)(void*) = (void* (*)(void*))getRealOffset(Offsets::CurrentMatch);
+    if (!func) return nullptr;
     return func(nullptr);
 }
 
 void* Camera_main() {
     static void* (*func)(void*) = (void* (*)(void*))getRealOffset(Offsets::Camera_main);
+    if (!func) return nullptr;
     return func(nullptr);
 }
 
@@ -203,17 +212,17 @@ Quaternion GetRotation(void* transform) {
 
 bool get_isLocalTeam(void* player) {
     static bool (*func)(void*) = (bool (*)(void*))getRealOffset(Offsets::get_isLocalTeam);
-    return player ? func(player) : false;
+    return (player && func) ? func(player) : false;
 }
 
 bool get_IsSighting(void* player) {
     static bool (*func)(void*) = (bool (*)(void*))getRealOffset(Offsets::get_IsSighting);
-    return player ? func(player) : false;
+    return (player && func) ? func(player) : false;
 }
 
 bool get_IsFiring(void* player) {
     static bool (*func)(void*) = (bool (*)(void*))getRealOffset(Offsets::get_IsFiring);
-    return player ? func(player) : false;
+    return (player && func) ? func(player) : false;
 }
 
 bool get_IsWalking(void* player) {
@@ -238,17 +247,18 @@ bool IsInVehicle(void* player) {
 
 Vector3 WorldToScreenPoint(void* worldCam, Vector3 worldPos) {
     static Vector3 (*func)(void*, Vector3) = (Vector3 (*)(void*, Vector3))getRealOffset(Offsets::WorldToScreenPoint);
+    if (!worldCam || !func) return Vector3::Zero();
     return func(worldCam, worldPos);
 }
 
 void* GetHeadPositions(void* player) {
     static void* (*func)(void*) = (void* (*)(void*))getRealOffset(Offsets::GetHeadPositions);
-    return player ? func(player) : nullptr;
+    return (player && func) ? func(player) : nullptr;
 }
 
 void* Component_GetTransform(void* component) {
     static void* (*func)(void*) = (void *(*)(void*))getRealOffset(Offsets::Component_GetTransform);
-    return component ? func(component) : nullptr;
+    return (component && func) ? func(component) : nullptr;
 }
 
 Quaternion GetRotationToTheLocation(Vector3 Target, float Height, Vector3 MyEnemy) {
@@ -257,18 +267,20 @@ Quaternion GetRotationToTheLocation(Vector3 Target, float Height, Vector3 MyEnem
 
 monoString* get_Nickname(void* player) {
     static monoString* (*func)(void*) = (monoString* (*)(void*))getRealOffset(Offsets::Local);
-    return player ? func(player) : nullptr;
+    return (player && func) ? func(player) : nullptr;
 }
 
 Vector3 get_Position(void *player)
 {
-    return ((Vector3 (*)(void *))getRealOffset(Offsets::get_position))(player);
+    static Vector3 (*func)(void *) = (Vector3 (*)(void *))getRealOffset(Offsets::get_position);
+    if (!player || !func) return Vector3::Zero();
+    return func(player);
 }
 
 static void* Player_GetHeadCollider(void* player) {
     typedef void* (*tPlayer_GetHeadCollider)(void*);
     static tPlayer_GetHeadCollider fn = (tPlayer_GetHeadCollider)getRealOffset(Offsets::Player_GetHeadCollider);
-    return fn ? fn(player) : nullptr;
+    return (player && fn) ? fn(player) : nullptr;
 }
 
 static Vector3 Transform_GetPosition(void* player) {
@@ -286,7 +298,7 @@ static void* GetTransform(void* player) {
 
     typedef void* (*tGetTransform)(void*);
     static tGetTransform fn = (tGetTransform)getRealOffset(Offsets::Component_GetTransform);
-    return fn ? fn(player) : nullptr;
+    return (player && fn) ? fn(player) : nullptr;
 }
 
 static void* GetAnimator(void* player) {
@@ -303,8 +315,13 @@ bool IsVisible(void* player) {
     if (!player) return false;
 
     void* hitObj = nullptr;
-    Vector3 cameraLocation = Transform_GetPosition(Component_GetTransform(Camera_main()));
-    Vector3 headLocation = Transform_GetPosition(Component_GetTransform(Player_GetHeadCollider(player)));
+    void* camTF = Component_GetTransform(Camera_main());
+    void* headCol = Player_GetHeadCollider(player);
+    if (!camTF || !headCol) return true;
+    void* headTF = Component_GetTransform(headCol);
+    if (!headTF) headTF = headCol;
+    Vector3 cameraLocation = Transform_GetPosition(camTF);
+    Vector3 headLocation = Transform_GetPosition(headTF);
 
     // Same check as the old Sh4ko build: hit by raycast = not visible
     if (Physics_Raycast(cameraLocation, headLocation, 12, &hitObj)) {
@@ -362,7 +379,7 @@ Vector3 getPosition(void *transform) {
 
 static Vector3 GetForward(void* player) {
     static Vector3 (*func)(void*) = (Vector3 (*)(void*))getRealOffset(Offsets::GetForward);
-    return player ? func(player) : Vector3();
+    return (player && func) ? func(player) : Vector3();
 }
 
 std::string getPlayerNickname(void* player) {
@@ -373,7 +390,10 @@ std::string getPlayerNickname(void* player) {
 
 
 static Vector3 GetHeadPosition(void* player) {
-    return get_position(GetHeadPositions(player));
+    if (!player) return Vector3::Zero();
+    void* headTF = GetHeadPositions(player);
+    if (!headTF) return Vector3::Zero();
+    return get_position(headTF);
 }
 
 Vector3 GetNeckPosition(void* player) {
@@ -402,17 +422,19 @@ Vector3 GetChestPosition(void* player) {
 
 int get_HP(void* player) {
     static int (*func)(void*) = (int (*)(void*))getRealOffset(Offsets::get_HP);
+    if (!player || !func) return 0;
     return func(player);
 }
 
 int get_maxHP(void* player) {
     static int (*func)(void*) = (int (*)(void*))getRealOffset(Offsets::get_maxHP);
+    if (!player || !func) return 0;
     return func(player);
 }
 
 bool IsLocalPlayer(void* player) {
     static bool (*func)(void*) = (bool (*)(void *))getRealOffset(Offsets::Local);
-    return player ? func(player) : false;
+    return (player && func) ? func(player) : false;
 }
 
 bool IsMatchRunning(void* match) {

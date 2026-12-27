@@ -398,17 +398,28 @@ std::vector<void*> GetEnemies(void* match) {
     if (!localPlayer) return enemies;
 
     auto players = *(Dictionary<uint8_t*, void**>**)((uintptr_t)match + Offsets::MatchPlayers);
-    if (!players || players->getNumValues() == 0) return enemies;
+    if (!players) return enemies;
 
-    for (int i = 0; i < players->getNumValues(); ++i) {
-        void* player = players->getValues()[i];
+    // Same iteration as the reference SDK: only the live entries of the dictionary.
+    auto values = players->getValues();
+    if (values.empty()) return enemies;
+
+    if (!Camera_main()) return enemies;
+
+    Vector3 localPos = GetPlayerLocation(localPlayer);
+    if (localPos.x == 0 && localPos.y == 0 && localPos.z == 0) return enemies;
+    if (!std::isfinite(localPos.x) || !std::isfinite(localPos.y) || !std::isfinite(localPos.z)) return enemies;
+
+    for (int i = 0; i < (int)values.size(); ++i) {
+        void* player = values[i];
         if (!player || player == localPlayer) continue;
 
-        if (IsTeammate(player)) continue;
-        if (!Camera_main()) continue;         
-        if (!IsAvatar(player)) continue;
+        // Order of checks follows the reference SDK: maxHP, team, dying, transform.
+        if (get_maxHP(player) <= 0) continue;
         if (get_HP(player) <= 0) continue;
-        if (!get_isLiving(player)) continue;
+        if (IsTeammate(player)) continue;
+        if (get_IsDieing(player)) continue;
+        if (!IsAvatar(player)) continue;
         if (!GetTransform(player)) continue;
         if (!GetAnimator(player)) continue;
 
@@ -417,18 +428,8 @@ std::vector<void*> GetEnemies(void* match) {
         if ((pos.x == 0 && pos.y == 0 && pos.z == 0)) continue;
         if (std::fabs(pos.x) > 10000 || std::fabs(pos.y) > 10000 || std::fabs(pos.z) > 10000) continue;
 
-        Vector3 localPos = GetPlayerLocation(localPlayer);
         float distance = Vector3::Distance(pos, localPos);
         if (distance > 150.0f) continue;
-
-        Vector3 currentHip = GetHipPosition(player);
-        BoneMovementTracker& tracker = boneHistory[player];
-        float delta = Vector3::Distance(currentHip, tracker.lastHip);
-        if (delta >= 0.2f) {
-            tracker.framesMoved++;
-            tracker.lastHip = currentHip;
-        }
-        if (tracker.framesMoved < 3) continue;
 
         enemies.push_back(player);
         if ((int)enemies.size() >= ESPMaxEnemies) break;
@@ -459,7 +460,7 @@ void AimbotRun() {
     void* LocalPlayer = GetLocalPlayer(CurrentMatch);
     void* Camera = Camera_main();
 
-    if (!LocalPlayer || !Camera) {
+    if (!LocalPlayer || !Camera || !Component_GetTransform(LocalPlayer)) {
         targetEnemy = nullptr;
         ClearBoneHistory();
         return;
