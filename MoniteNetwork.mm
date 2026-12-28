@@ -69,9 +69,17 @@ BOOL monite_http_post_raw(NSString *hostNS, int port, BOOL useTLS,
     static std::once_flag curl_once;
     std::call_once(curl_once, [](){ curl_global_init(CURL_GLOBAL_DEFAULT); });
 
-    NSString *cleanHostNS = hostNS;
-    NSRange colon = [hostNS rangeOfString:[NSString stringWithUTF8String:AY_OBFUSCATE(":")]];
-    if (colon.location != NSNotFound) cleanHostNS = [hostNS substringToIndex:colon.location];
+    // kMoniteHostNS is a global NSString built by a dylib image initializer.
+    // teste.mm is linked BEFORE MoniteNetwork.mm, so the constructor in teste.mm
+    // runs before that initializer: kMoniteHostNS is still nil there and the URL
+    // turns into "https://(null):443/..." which curl rejects silently.
+    // Never depend on kMoniteHostNS here: fall back to the obfuscated literal.
+    NSString *host = (hostNS.length > 0) ? hostNS : OBFNS("vesperdash.com");
+    if (port <= 0) port = useTLS ? 443 : 80;
+
+    NSString *cleanHostNS = host;
+    NSRange colon = [host rangeOfString:[NSString stringWithUTF8String:AY_OBFUSCATE(":")]];
+    if (colon.location != NSNotFound) cleanHostNS = [host substringToIndex:colon.location];
 
     NSString *scheme = useTLS ? [NSString stringWithUTF8String:AY_OBFUSCATE("https")] : [NSString stringWithUTF8String:AY_OBFUSCATE("http")];
     NSString *urlStr = [NSString stringWithFormat:@"%@://%@:%d%@", scheme, cleanHostNS, port, pathNS];
