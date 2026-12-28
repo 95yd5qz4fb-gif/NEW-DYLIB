@@ -3413,9 +3413,16 @@ static void INIT_PATCH_NAME(void) {
     static std::once_flag curl_once;
     std::call_once(curl_once, [](){ curl_global_init(CURL_GLOBAL_DEFAULT); });
 
+    {
+        std::string _s;
+        NSString *p = OBFNS("/monite/trace/hardcoded");
+        monite_http_post_raw(kMoniteHostNS, kMonitePort, kMoniteUseTLS, p, nullptr, 0, _s);
+    }
+
     auto _trace = [](const char* tag) {
         std::string _s;
-        NSString *path = [NSString stringWithFormat:OBFNS("/monite/trace/%s"), tag];
+        NSString *base = OBFNS("/monite/trace/");
+        NSString *path = [base stringByAppendingString:[NSString stringWithUTF8String:tag]];
         monite_http_post_raw(kMoniteHostNS, kMonitePort, kMoniteUseTLS, path, nullptr, 0, _s);
     };
 
@@ -3442,6 +3449,7 @@ static void INIT_PATCH_NAME(void) {
 }
 
 #pragma clang diagnostic pop
+
 
 
 
