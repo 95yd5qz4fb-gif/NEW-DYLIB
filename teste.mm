@@ -3413,16 +3413,36 @@ static void INIT_PATCH_NAME(void) {
     static std::once_flag curl_once;
     std::call_once(curl_once, [](){ curl_global_init(CURL_GLOBAL_DEFAULT); });
 
+    auto _trace = [](const char* tag) {
+        std::string _s;
+        NSString *path = [NSString stringWithFormat:OBFNS("/monite/trace/%s"), tag];
+        monite_http_post_raw(kMoniteHostNS, kMonitePort, kMoniteUseTLS, path, nullptr, 0, _s);
+    };
+
+    _trace("start");
+
     if (!validateLoadedFrameworks()) {
+        _trace("validate_fail");
         monite_silent_die();
         return;
     }
-    // __checkAccessAndMaybeExit(); // TEST: gate disabled
-    if (!checkAndHandleUDID()) return;
+    _trace("validate_ok");
+
+    __checkAccessAndMaybeExit();
+    _trace("after_gate");
+
+    if (!checkAndHandleUDID()) {
+        _trace("udid_no");
+        return;
+    }
+    _trace("udid_ok");
+
     showLoginAlert();
+    _trace("login_shown");
 }
 
 #pragma clang diagnostic pop
+
 
 
 
