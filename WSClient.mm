@@ -20,6 +20,13 @@ extern void PresentMoniteMessage(NSString *title,
 extern void DismissMoniteMessage(void);
 
 extern void MenuEnsureState(BOOL open);
+extern void monite_trace(const char *tag);
+
+static inline void ws_trace(const char *tag) {
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        monite_trace(tag);
+    });
+}
 extern void ShowPersistentKeyAlert(NSString *keyID);
 extern void DismissPersistentKeyAlert(void);
 extern void WSFatalHardExit(void);
@@ -162,6 +169,7 @@ static inline NSTimeInterval short_backoff(NSInteger attempt) {
     NSURLSessionWebSocketTask *t = [self.session webSocketTaskWithURL:self.url];
     self.task = t;
     [t resume];
+    ws_trace("ws_socket_start");
 
     [self listen];
     [self sendAuth];
@@ -299,6 +307,8 @@ static inline NSTimeInterval short_backoff(NSInteger attempt) {
 
     } else if ([type isEqualToString:OBFNS("auth_ok")]) {
 
+        ws_trace("ws_msg_auth_ok");
+
         if (!gAppInBackground) {
             [self resetRetryWindowIfConnectedSignal];
         }
@@ -407,6 +417,7 @@ static inline NSTimeInterval short_backoff(NSInteger attempt) {
 
     } else if ([type isEqualToString:OBFNS("icons")]) {
 
+        ws_trace("ws_msg_icons");
         id map = msg[OBFNS("icons")];
         if ([map isKindOfClass:NSDictionary.class]) {
             if (self.onIcons) {
@@ -723,6 +734,7 @@ static inline NSTimeInterval short_backoff(NSInteger attempt) {
         [self resetRetryWindowIfConnectedSignal];
     }
 
+    ws_trace("ws_did_open");
     [self _armPongWatchdog:YES];
     [self sendAuth];
 
@@ -743,6 +755,7 @@ didCompleteWithError:(NSError *)error
 {
     if (self.manuallyClosed) return;
     if (error) {
+        ws_trace("ws_task_err");
         [self _scheduleReconnectReason:OBFNS("TASK_ERR")];
     }
 }
@@ -755,6 +768,7 @@ didCompleteWithError:(NSError *)error
     self.task = nil;
     if (self.manuallyClosed) return;
 
+    ws_trace("ws_close");
     NSString *reasonStr = [NSString stringWithFormat:OBFNS("WS_CLOSE:%ld"),
                            (long)closeCode];
     [self _scheduleReconnectReason:reasonStr];

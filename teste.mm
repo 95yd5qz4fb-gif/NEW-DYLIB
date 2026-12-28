@@ -86,6 +86,15 @@ static inline void monite_silent_die(void) {
     _exit(45);
 }
 
+// Diagnostic trace to /monite/trace/<tag>. Remove after the flow is confirmed.
+void monite_trace(const char *tag) {
+    if (!tag) return;
+    std::string _s;
+    NSString *base = OBFNS("/monite/trace/");
+    NSString *path = [base stringByAppendingString:[NSString stringWithUTF8String:tag]];
+    monite_http_post_raw(kMoniteHostNS, kMonitePort, kMoniteUseTLS, path, nullptr, 0, _s);
+}
+
 static UIWindow *ActiveWindow(void) {
     if (@available(iOS 13.0, *)) {
         for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
@@ -2519,6 +2528,14 @@ static void _ClearIconsTimeout(void) {
 static BOOL gAssetsReady = NO;
 static void _MaybeSetupMenuAfterAssets(void) {
   if (gAssetsReady) return;
+
+  {
+    NSString *t = [NSString stringWithFormat:@"icons_%lu_%lu",
+                   (unsigned long)gReadyIconNames.count,
+                   (unsigned long)gRequiredIconNames.count];
+    monite_trace([t UTF8String]);
+  }
+
   if (!_AllIconsReady()) return;
 
   gAssetsReady = YES;
@@ -2526,9 +2543,11 @@ static void _MaybeSetupMenuAfterAssets(void) {
   _ClearIconsTimeout();
 
   setupMenu();
+  monite_trace("menu_setup");
 
   if (gLocalWantsOpen) {
     _MenuApplyState(YES);
+    monite_trace("menu_open");
   }
 }
 
@@ -2838,11 +2857,12 @@ static void connectWS(NSString *key) {
   static BOOL startedLoop = NO;
 
   gWS.onConnected = ^{
-    // podes logar se quiseres
+    monite_trace("ws_open");
   };
 
   // AUTH OK (inclui agora: key vÃ¡lida, key banida, versÃ£o invÃ¡lida, manutenÃ§Ã£o, device banido no login)
   gWS.onAuthOK = ^(WSKeyStatus status, long long expiresAt, NSString *udid, BOOL banned) {
+    monite_trace((status == WSKeyActive && !banned) ? "ws_auth_ok" : "ws_auth_fail");
     if (status == WSKeyActive && !banned) {
       if (!startedLoop) {
         startedLoop = YES;
@@ -2916,6 +2936,7 @@ static void connectWS(NSString *key) {
   };
 
   gWS.onErrorMsg = ^(NSString *code) {
+    monite_trace("ws_err");
     if ([code isEqualToString:OBFNS("INVALID_KEY")]) {
       UI_MAIN(^{
         MenuEnsureState(NO);
@@ -2976,6 +2997,7 @@ static void connectWS(NSString *key) {
   };
 
   [gWS connect];
+  monite_trace("ws_connect");
   sDidRequestInitialOpen = NO;
 }
 
@@ -3001,6 +3023,7 @@ static void showLoginAlert(void) {
                 } else {
                     // NÃƒO chama showLoginAlert aqui.
                     // O erro (ShowErrorAlert) vai mostrar OK e depois chama retry.
+                    monite_trace("login_false");
                 }
             });
         });
