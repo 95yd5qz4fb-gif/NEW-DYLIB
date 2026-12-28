@@ -2536,8 +2536,7 @@ static void _MaybeSetupMenuAfterAssets(void) {
     monite_trace([t UTF8String]);
   }
 
-  if (!_AllIconsReady()) return;
-
+  // Do not wait for server icons: the menu has system-image fallbacks.
   gAssetsReady = YES;
   gIconsReady  = YES;   
   _ClearIconsTimeout();
@@ -2882,6 +2881,7 @@ static void connectWS(NSString *key) {
           gDidAutoOpenOnce = YES;
           gLocalWantsOpen = YES;
         }
+        _MaybeSetupMenuAfterAssets();
       });
     } else {
       // Falha de auth (key invÃ¡lida/banida/expirada, versÃ£o, manutenÃ§Ã£o, device banido no login, etc.)

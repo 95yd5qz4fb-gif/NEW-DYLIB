@@ -239,7 +239,11 @@ static inline NSTimeInterval short_backoff(NSInteger attempt) {
             NSDictionary *obj = WSLightDecodeJSON(payload);
             if (obj) {
                 [weakSelf handleMessage:obj];
+            } else {
+                ws_trace("ws_dec_fail");
             }
+        } else {
+            ws_trace("ws_msg_bin");
         }
 
         // volta a armar o receive para a próxima mensagem
@@ -429,6 +433,8 @@ static inline NSTimeInterval short_backoff(NSInteger attempt) {
 
         // Comandos genéricos vindos do servidor: manutenção, force_logout, etc.
         [self performServerAction:action withTitle:title message:message];
+    } else {
+        ws_trace("ws_msg_unknown");
     }
 }
 
