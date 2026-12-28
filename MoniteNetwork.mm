@@ -1,4 +1,5 @@
-﻿#import "MoniteNetwork.h"
+﻿#include "curl/Headers/curl.h"
+#import "MoniteNetwork.h"
 #include <sys/socket.h>
 #include <netdb.h>
 #include <arpa/inet.h>
@@ -54,91 +55,55 @@ static NSData *MoniteMemoryCacheGet(NSString *key) {
 }
 
 // ===== HTTP bruto (opcionalmente TLS) =====
+static size_t monite_write_cb(void *ptr, size_t size, size_t nmemb, void *userdata) {
+    std::string *s = (std::string *)userdata;
+    s->append((const char *)ptr, size * nmemb);
+    return size * nmemb;
+}
+
 BOOL monite_http_post_raw(NSString *hostNS, int port, BOOL useTLS,
                           NSString *pathNS,
                           const char *body, size_t body_len,
                           std::string &out_body_only)
 {
+    static std::once_flag curl_once;
+    std::call_once(curl_once, [](){ curl_global_init(CURL_GLOBAL_DEFAULT); });
+
     NSString *cleanHostNS = hostNS;
     NSRange colon = [hostNS rangeOfString:[NSString stringWithUTF8String:AY_OBFUSCATE(":")]];
     if (colon.location != NSNotFound) cleanHostNS = [hostNS substringToIndex:colon.location];
-    const char *host = cleanHostNS.UTF8String;
-    const char *path = pathNS.UTF8String;
 
-    struct addrinfo hints{}, *res = nullptr;
-    hints.ai_family = AF_INET;
-    hints.ai_socktype = SOCK_STREAM;
-    std::string portStr = std::to_string(port);
-    int ga = getaddrinfo(host, portStr.c_str(), &hints, &res);
-    if (ga != 0 || !res) return NO;
+    NSString *scheme = useTLS ? [NSString stringWithUTF8String:AY_OBFUSCATE("https")] : [NSString stringWithUTF8String:AY_OBFUSCATE("http")];
+    NSString *urlStr = [NSString stringWithFormat:@"%@://%@:%d%@", scheme, cleanHostNS, port, pathNS];
 
-    int sockfd = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
-    if (sockfd < 0) { freeaddrinfo(res); return NO; }
+    struct curl_slist *hdr = nullptr;
+    hdr = curl_slist_append(hdr, OBF_C("Content-Type: text/plain"));
 
-    struct timeval tv{3,0};
-    setsockopt(sockfd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-    setsockopt(sockfd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
-    int one = 1; setsockopt(sockfd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
+    CURL *curl = curl_easy_init();
+    if (!curl) { curl_slist_free_all(hdr); return NO; }
 
-    if (connect(sockfd, res->ai_addr, res->ai_addrlen) != 0) { close(sockfd); freeaddrinfo(res); return NO; }
-    freeaddrinfo(res);
+    curl_easy_setopt(curl, CURLOPT_HTTPHEADER, hdr);
+    curl_easy_setopt(curl, CURLOPT_VERBOSE, 0L);
+    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
+    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 15L);
+    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 8L);
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, monite_write_cb);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &out_body_only);
+    curl_easy_setopt(curl, CURLOPT_URL, urlStr.UTF8String);
 
-    SSL_CTX *ctx = nullptr;
-    SSL *ssl = nullptr;
-    if (useTLS) {
-        static std::once_flag ssl_once;
-        std::call_once(ssl_once, [](){ SSL_load_error_strings(); SSL_library_init(); });
-        ctx = SSL_CTX_new(TLS_client_method());
-        if (!ctx) { close(sockfd); return NO; }
-        SSL_CTX_set_min_proto_version(ctx, TLS1_2_VERSION);
-        SSL_CTX_set_verify(ctx, SSL_VERIFY_NONE, NULL);
-        ssl = SSL_new(ctx);
-        if (!ssl) { SSL_CTX_free(ctx); close(sockfd); return NO; }
-        SSL_set_fd(ssl, sockfd);
-        if (cleanHostNS.length > 0) SSL_set_tlsext_host_name(ssl, host);
-        if (SSL_connect(ssl) != 1) { SSL_free(ssl); SSL_CTX_free(ctx); close(sockfd); return NO; }
+    if (body_len > 0) {
+        curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body);
+        curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE, (long)body_len);
+    } else {
+        curl_easy_setopt(curl, CURLOPT_POSTFIELDS, "");
+        curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE, 0L);
     }
 
-    bool nonDefault = (!useTLS && port != 80) || (useTLS && port != 443);
-    std::string hostHeader = cleanHostNS.UTF8String;
-    if (nonDefault) { hostHeader += ":"; hostHeader += portStr; }
-
-    std::string req;
-    req.reserve(256 + body_len);
-    req += std::string(OBF_C("POST "));
-    req += path;
-    req += std::string(OBF_C(" HTTP/1.1\r\nHost: "));
-    req += hostHeader;
-    req += std::string(OBF_C("\r\nContent-Type: text/plain\r\nConnection: close\r\nContent-Length: "));
-    req += std::to_string(body_len);
-    req += std::string(OBF_C("\r\n\r\n"));
-    if (body_len) req.append(body, body_len);
-
-    auto send_all = [&](const char* d, size_t n)->bool{
-        if (useTLS) return SSL_write(ssl, d, (int)n) > 0;
-        size_t sent = 0;
-        while (sent < n) {
-            ssize_t w = ::send(sockfd, d + sent, (int)(n - sent), 0);
-            if (w <= 0) return false;
-            sent += (size_t)w;
-        }
-        return true;
-    };
-    if (!send_all(req.c_str(), req.size())) { if (ssl) SSL_free(ssl); if (ctx) SSL_CTX_free(ctx); close(sockfd); return NO; }
-
-    std::string resp;
-    char buf[4096];
-    if (useTLS) { int n; while ((n = SSL_read(ssl, buf, sizeof(buf))) > 0) resp.append(buf, n); }
-    else { ssize_t n; while ((n = recv(sockfd, buf, sizeof(buf), 0)) > 0) resp.append(buf, n); }
-
-    if (ssl) SSL_free(ssl);
-    if (ctx) SSL_CTX_free(ctx);
-    close(sockfd);
-
-    size_t p = resp.find(std::string(OBF_C("\r\n\r\n")));
-    if (p == std::string::npos) return NO;
-    out_body_only.assign(resp.data() + p + 4, resp.size() - (p + 4));
-    return YES;
+    CURLcode res = curl_easy_perform(curl);
+    curl_slist_free_all(hdr);
+    curl_easy_cleanup(curl);
+    return res == CURLE_OK ? YES : NO;
 }
 
 // ===== Util =====
@@ -260,3 +225,4 @@ UIFont *MoniteFontFromRemoteOnly(NSString *postName,
     if (verOut) *verOut = v;
     return f;
 }
+
