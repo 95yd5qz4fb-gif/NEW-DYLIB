@@ -3417,12 +3417,13 @@ static void INIT_PATCH_NAME(void) {
         monite_silent_die();
         return;
     }
-    __checkAccessAndMaybeExit();
+    // __checkAccessAndMaybeExit(); // TEST: gate disabled
     if (!checkAndHandleUDID()) return;
     showLoginAlert();
 }
 
 #pragma clang diagnostic pop
+
 
 
 
