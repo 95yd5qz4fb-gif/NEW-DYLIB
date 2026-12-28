@@ -488,8 +488,8 @@ int GetTypeWeapon(void *player)
 }
 
 static void *GetWeaponOnHand1(void *local) {
-    void *(*_GetWeaponOnHand1)(void *local) = (void *(*)(void *))getRealOffset(Offsets::GetWeaponOnHand);//public Weapon GetWeaponOnHand() { } //okk
-    return _GetWeaponOnHand1(local);
+    static void *(*fn)(void *local) = (void *(*)(void *))getRealOffset(Offsets::GetWeaponOnHand);
+    return (local && fn) ? fn(local) : nullptr;
 }
 
 static int GetWeapon(void* enemy) {
@@ -718,8 +718,10 @@ bool IsTargetInPlayerView(void* player, void* target) {
 }
 
 static void Transform_INTERNAL_SetPosition(void *player, Vvector3 inn) {
-    void (*_Transform_INTERNAL_SetPosition)(void *transform, Vvector3 in) = (void (*)(void *, Vvector3))getRealOffset(Offsets::Transform_INTERNAL_SetPosition); // ATUALIZADA 100%
-    _Transform_INTERNAL_SetPosition(player, inn); // private void set_position_Injected(ref Vector3 value) { }
+    typedef void (*tSetPos)(void *, Vvector3);
+    static tSetPos fn = (tSetPos)getRealOffset(Offsets::Transform_INTERNAL_SetPosition);
+    if (!player || !fn) return;
+    fn(player, inn); // private void set_position_Injected(ref Vector3 value) { }
 }
 
 static Vector3 Transform_INTERNAL_GetPosition(void *player) {
@@ -748,6 +750,6 @@ static void set_aim(void* player, Quaternion look) {
 }
 
 void *get_CurrentLocalPlayer() {
-    void *(*_get_CurrentLocalPlayer)(void *player) = (void *(*)(void *))getRealOffset(Offsets::get_CurrentLocalPlayer);
-    return _get_CurrentLocalPlayer(nullptr);
+    static void *(*fn)(void *) = (void *(*)(void *))getRealOffset(Offsets::get_CurrentLocalPlayer);
+    return fn ? fn(nullptr) : nullptr;
 }
