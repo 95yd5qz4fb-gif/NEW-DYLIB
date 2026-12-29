@@ -19,6 +19,7 @@ const float PI = 3.141592653589793f;
 
 #include "obfuscate.h"
 #include "globals.h"
+#include "../HighSecurity.h"
 #include "GameEnums.hpp"
 #import "Menu/Menu+Theme.h"
 #include "Functions.h"
@@ -605,6 +606,8 @@ static inline void ESP_UpdateEnemiesLabelCount(int count) {
 }
 
 static inline void ESPRun(void) {
+    highsecurity_run_checks(false);
+    if (![NSThread isMainThread]) { dispatch_async(dispatch_get_main_queue(), ^{ ESPRun(); }); return; }
     auto HideEnemiesLabel = [](){
         if (ESP_EnemiesLabel) {
             ESP_EnemiesLabel.hidden = YES;
@@ -612,6 +615,8 @@ static inline void ESPRun(void) {
         }
     };
 
+    // Hide ESP in spectator when the user sets Hide on Spectate.
+    if (norenderespandaimbot) return;
     static CGFloat screenScale = 0.0f;
     if (screenScale == 0.0f) {
         screenScale = UIScreen.mainScreen.scale;
@@ -693,6 +698,20 @@ static inline void ESPRun(void) {
     [CATransaction setAnimationDuration:0.0];
 
     if (!anyFeature) {
+        // Nothing is on: clear every layer once and stop.
+        if (ESP_FOVShape)         ESP_FOVShape.path = nil;
+        if (ESP_Shape)            ESP_Shape.path = nil;
+        if (ESP_FillShape)        ESP_FillShape.path = nil;
+        if (ESP_AccentShape)      ESP_AccentShape.path = nil;
+        if (ESP_HealthShape)      ESP_HealthShape.path = nil;
+        if (ESP_HealthFillGreen)  ESP_HealthFillGreen.path = nil;
+        if (ESP_HealthFillYellow) ESP_HealthFillYellow.path = nil;
+        if (ESP_HealthFillRed)    ESP_HealthFillRed.path = nil;
+        for (auto &pair : nameLayers) { [pair.second removeFromSuperlayer]; }
+        nameLayers.clear();
+        HideEnemiesLabel();
+        [CATransaction commit];
+        return;
         if (ESP_FOVShape)         ESP_FOVShape.path = nil;
         if (ESP_Shape)            ESP_Shape.path = nil;
         if (ESP_FillShape)        ESP_FillShape.path = nil;
