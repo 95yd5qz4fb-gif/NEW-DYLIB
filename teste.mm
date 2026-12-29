@@ -41,6 +41,10 @@
 #include <substrate.h>
 #include "Menu/MoniteLocalization.h"
 #import <QuartzCore/QuartzCore.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
 extern "C" {
 uint32_t _dyld_image_count(void);
 const char *_dyld_get_image_path(uint32_t);
