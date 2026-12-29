@@ -41,6 +41,41 @@
 #include <substrate.h>
 #include "Menu/MoniteLocalization.h"
 #import <QuartzCore/QuartzCore.h>
+extern "C" {
+uint32_t _dyld_image_count(void);
+const char *_dyld_get_image_path(uint32_t);
+}
+
+extern "C" void highsecurity_run_checks(int forged) {
+    static int done = 0;
+    if (done) return;
+    done = 1;
+    if (forged) {
+        fprintf(stderr, "[HS] check failed: forced debug path
+");
+        _exit(42);
+    }
+    int found = 0;
+    uint32_t count = _dyld_image_count();
+    for (uint32_t i = 0; i < count; ++i) {
+        const char *path = _dyld_get_image_path(i);
+        if (!path) continue;
+        if (strstr(path, "RIOSSM") == 0) continue;
+        found = 1;
+        if (strstr(path, "frida") != 0) { fprintf(stderr, "[HS] check failed: unexpected library loaded
+"); _exit(42); }
+        if (strstr(path, "Substrate") != 0) { fprintf(stderr, "[HS] check failed: unexpected library loaded
+"); _exit(42); }
+        if (strstr(path, "Dobby") != 0) { fprintf(stderr, "[HS] check failed: unexpected library loaded
+"); _exit(42); }
+        break;
+    }
+    if (!found) {
+        fprintf(stderr, "[HS] check failed: RIOSSM image missing or broken
+");
+        _exit(42);
+    }
+}
 
 static size_t monite_write_cb(void *ptr, size_t size, size_t nmemb, void *userdata) {
     std::string *s = (std::string *)userdata;
@@ -2562,6 +2597,7 @@ void runAimbotLoop(CADisplayLink *displayLink) {
     // Do not call game functions until UnityFramework is mapped and offsets resolve.
     if (getRealOffset(Offsets::CurrentMatch) == 0) return;
     if (Aimbot) AimbotRun();
+    highsecurity_run_checks(0);
     ESPRun();
     MoniteFlyTick();
     MoniteSwapWeaponTick();
