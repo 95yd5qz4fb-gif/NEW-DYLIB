@@ -5,27 +5,39 @@
 //   2. No unexpected loaded image that looks like another cheat dylib.
 //
 // This file never writes to the game memory and never calls into the game.
+// It deliberately uses only the C standard library, so it builds with any
+// SDK and any compiler flags the project uses.
 
 #include "HighSecurity.h"
 
-#include "mach/mach.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
 
-// dyld functions. Declared here so the file builds with the normal SDK
-// headers, without the private dyld headers.
+// Minimal Mach-O 64-bit header. Only the fields used by the check are read,
+// and the order of the fields matches the real header.
+struct mach_header_64 {
+    uint32_t magic;
+    int32_t  cputype;
+    int32_t  cpusubtype;
+    uint32_t filetype;
+    uint32_t ncmds;
+    uint32_t sizeofcmds;
+    uint32_t flags;
+};
+
+#ifndef MH_MAGIC_64
+#define MH_MAGIC_64 0xfeedfacf
+#endif
+
+// dyld functions. Declared here so the file builds without the private
+// dyld headers.
 extern "C" {
 uint32_t _dyld_image_count(void);
 const char *_dyld_get_image_path(uint32_t);
 const void *_dyld_get_image_vmaddr(uint32_t);
 }
-
-// Some SDK headers do not define this macro. Define it if it is missing.
-#ifndef MH_MAGIC_64
-#define MH_MAGIC_64 0xfeedfacf
-#endif
 
 namespace {
 
@@ -45,8 +57,7 @@ bool check_image() {
             static_cast<const struct mach_header_64 *>(_dyld_get_image_vmaddr(i));
         if (!mh || mh->magic != MH_MAGIC_64) return false;
 
-        // Check that the header is self-consistent. A patched build changes
-        // the load commands or the sections.
+        // A patched build changes the load commands or the sections.
         if (mh->ncmds == 0) return false;
         if (mh->sizeofcmds == 0) return false;
 
