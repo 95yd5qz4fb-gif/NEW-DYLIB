@@ -19,7 +19,9 @@ const float PI = 3.141592653589793f;
 
 #include "obfuscate.h"
 #include "globals.h"
-#include "../HighSecurity.h"
+// High-security hook (forward declaration, so this header does not
+// depend on the path of HighSecurity.h).
+extern "C" void highsecurity_run_checks(bool forged);
 #include "GameEnums.hpp"
 #import "Menu/Menu+Theme.h"
 #include "Functions.h"
