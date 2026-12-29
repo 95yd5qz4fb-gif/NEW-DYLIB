@@ -86,7 +86,7 @@ void log_and_kill(const char *why) {
 
 } // namespace
 
-void highsecurity_run_checks(bool forged) {
+extern "C" void highsecurity_run_checks(bool forged) {
     if (g_failed) return;
 
     if (forged) {
@@ -98,7 +98,7 @@ void highsecurity_run_checks(bool forged) {
     if (!check_for_other_cheat_images()) log_and_kill("unexpected library loaded");
 }
 
-bool highsecurity_should_kill() {
+extern "C" bool highsecurity_should_kill() {
     return g_failed;
 }
 
