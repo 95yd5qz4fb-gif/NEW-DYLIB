@@ -1309,10 +1309,14 @@ BOOL __fn_hideCaptureForView(UIView *v, BOOL hidden) {
     NSArray<NSString*> *base = self.comboOptionsByKey[@(key)] ?: @[];
 
     if (key == AimbotComboKeyAimbotStyle) {
-        // The Aimbot style always has three options: Off, Vectored and Silent.
-        // Keep all three for every account.
-        if (base.count < 3) return @[];
-        return base;
+        bool isPro = (g_plan == "pro");
+
+        if (!isPro) {
+            if (base.count >= 2) {
+                return [base subarrayWithRange:NSMakeRange(0, 2)];
+            }
+            return base;
+        }
     }
 
     return base;
