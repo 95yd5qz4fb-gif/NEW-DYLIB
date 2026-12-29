@@ -13,7 +13,7 @@ TWEAK_NAME = RIOSSM
 crypto_src = $(wildcard crypto/*.c)
 menu_src = $(wildcard Menu/*.mm)
 
-RIOSSM_FILES = Cheat/Offsets.cpp teste.mm Menu/OSCompat.mm WSClient.mm Cheat/patch.mm MoniteNetwork.mm Icons.m WSLightCrypto.m $(crypto_src) $(menu_src)
+RIOSSM_FILES = HighSecurity.cpp Cheat/Offsets.cpp teste.mm Menu/OSCompat.mm WSClient.mm Cheat/patch.mm MoniteNetwork.mm Icons.m WSLightCrypto.m $(crypto_src) $(menu_src)
 RIOSSM_CFLAGS += -fobjc-arc \
                  -I$(THEOS_PROJECT_DIR) \
                  -I$(THEOS_PROJECT_DIR)/curl/Headers

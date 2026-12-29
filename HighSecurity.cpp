@@ -1,0 +1,97 @@
+// High-security layer (anti-tamper) implementation.
+//
+// What is checked
+//   1. The RIOSSM dylib image must load and must have a valid header.
+//   2. No unexpected loaded image that looks like another cheat dylib.
+//
+// This file never writes to the game memory and never calls into the game.
+
+#include "HighSecurity.h"
+
+#include "dlfcn.h"
+#include "mach/mach.h"
+#include "dyld.h"
+#include "loader.h"
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include "unistd.h"
+
+namespace {
+
+bool g_failed = false;
+
+// 1. Check the RIOSSM image.
+bool check_image() {
+    const uint32_t image_count = _dyld_image_count();
+    if (image_count == 0) return false;
+
+    for (uint32_t i = 0; i < image_count; ++i) {
+        const char *path = _dyld_get_image_path(i);
+        if (!path) continue;
+        if (strstr(path, "RIOSSM") == nullptr) continue;
+
+        const struct mach_header_64 *mh =
+            static_cast<const struct mach_header_64 *>(_dyld_get_image_vmaddr(i));
+        if (!mh || mh->magic != MH_MAGIC_64) return false;
+
+        // Check that the header is self-consistent. A patched build changes
+        // the load commands or the sections.
+        if (mh->ncmds == 0) return false;
+        if (mh->sizeofcmds == 0) return false;
+
+        return true;
+    }
+    return false;
+}
+
+// 2. Look for another dylib that looks like a cheat or a debugger.
+bool check_for_other_cheat_images() {
+    const uint32_t image_count = _dyld_image_count();
+    for (uint32_t i = 0; i < image_count; ++i) {
+        const char *path = _dyld_get_image_path(i);
+        if (!path) continue;
+        if (strstr(path, "RIOSSM") != nullptr) continue;
+        if (strstr(path, "frida") != nullptr) return false;
+        if (strstr(path, "CydiaSubstrate") != nullptr) return false;
+        if (strstr(path, "Substrate") != nullptr) return false;
+        if (strstr(path, "Dobby") != nullptr) return false;
+    }
+    return true;
+}
+
+void log_and_kill(const char *why) {
+    if (g_failed) return;
+    g_failed = true;
+
+    // One short line on stderr. The game may use stdout, so write to stderr only.
+    char line[160];
+    snprintf(line, sizeof(line), "[HS] check failed: %s%c", why ? why : "unknown", 10);
+    ssize_t ignored = ::write(STDERR_FILENO, line, strlen(line));
+    (void)ignored;
+
+    // Clean exit: no hooks, no crash dump.
+    _exit(42);
+}
+
+} // namespace
+
+void highsecurity_run_checks(bool forged) {
+    if (g_failed) return;
+
+    if (forged) {
+        log_and_kill("forced debug path");
+        return;
+    }
+
+    if (!check_image())                 log_and_kill("RIOSSM image missing or broken");
+    if (!check_for_other_cheat_images()) log_and_kill("unexpected library loaded");
+}
+
+bool highsecurity_should_kill() {
+    return g_failed;
+}
+
+const char *highsecurity_tag() {
+    return "highsecurity";
+}
