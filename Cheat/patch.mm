@@ -1,9 +1,129 @@
 #include "patch.h"
 #include <string.h> // strstr/strncmp
 #include <mach-o/loader.h>
+#include <mach/mach.h>
 #include <mach/vm_prot.h>
+#include <dlfcn.h>
+#include <unistd.h>
 
 extern void monite_trace(const char *tag);
+
+// ---------------------------------------------------------------------------
+// Base fix for the prebuilt Bypass/MoniteAPI.a
+//
+// The archive has its own copy of getAbsoluteAddress/getBaseInfo. getBaseInfo
+// takes the FIRST image under the app bundle, which is the FreeFire
+// executable, and adds that slide to every offset. The offsets in the client
+// are UnityFramework addresses, so the result lands past the end of the
+// executable (in malloc memory) and the game crashes when it calls it.
+//
+// We cannot change the archive. Instead we hide the executable name from
+// _dyld_get_image_name, so the archive's getBaseInfo picks UnityFramework.
+// ---------------------------------------------------------------------------
+
+typedef const char *(*MoniteImageName)(uint32_t index);
+
+static MoniteImageName g_monite_real_image_name = NULL;
+
+// Hide every image inside the app bundle except UnityFramework, so the
+// archive's getBaseInfo picks UnityFramework and not the executable.
+static bool monite_is_hidden_image(const char *path) {
+    if (!path) return false;
+    if (!strstr(path, ".app/")) return false;
+    const char tail[] = "/UnityFramework.framework/UnityFramework";
+    const size_t tl = sizeof(tail) - 1;
+    const size_t len = strlen(path);
+    if (len >= tl && strcmp(path + (len - tl), tail) == 0) return false;
+    return true;
+}
+
+static const char *monite_image_name_hook(uint32_t index) {
+    const char *name = g_monite_real_image_name ? g_monite_real_image_name(index) : NULL;
+    if (monite_is_hidden_image(name)) return "/usr/lib/monite-hidden";
+    return name;
+}
+
+// Header and slide of the image that contains this code.
+static const struct mach_header_64 *monite_own_header(uintptr_t *slideOut) {
+    const uintptr_t self = (uintptr_t)&monite_own_header;
+    const uint32_t count = _dyld_image_count();
+    for (uint32_t i = 0; i < count; i++) {
+        const struct mach_header_64 *mh = (const struct mach_header_64 *)_dyld_get_image_header(i);
+        if (!mh || mh->magic != MH_MAGIC_64) continue;
+        const uintptr_t slide = (uintptr_t)_dyld_get_image_vmaddr_slide(i);
+        const uint8_t *p = (const uint8_t *)mh + sizeof(struct mach_header_64);
+        for (uint32_t k = 0; k < mh->ncmds; k++) {
+            const struct load_command *lc = (const struct load_command *)p;
+            if (lc->cmdsize == 0) break;
+            if (lc->cmd == LC_SEGMENT_64) {
+                const struct segment_command_64 *sg = (const struct segment_command_64 *)lc;
+                if ((sg->initprot & VM_PROT_EXECUTE) &&
+                    self >= slide + (uintptr_t)sg->vmaddr &&
+                    self < slide + (uintptr_t)sg->vmaddr + (uintptr_t)sg->vmsize) {
+                    if (slideOut) *slideOut = slide;
+                    return mh;
+                }
+            }
+            p += lc->cmdsize;
+        }
+    }
+    return NULL;
+}
+
+// Replace every pointer equal to `from` in the data of this image.
+static bool monite_replace_pointer(const void *from, void *to) {
+    if (!from) return false;
+    uintptr_t slide = 0;
+    const struct mach_header_64 *mh = monite_own_header(&slide);
+    if (!mh) return false;
+
+    const vm_size_t pageSize = (vm_size_t)getpagesize();
+    bool found = false;
+
+    const uint8_t *p = (const uint8_t *)mh + sizeof(struct mach_header_64);
+    for (uint32_t i = 0; i < mh->ncmds; i++) {
+        const struct load_command *lc = (const struct load_command *)p;
+        if (lc->cmdsize == 0) break;
+        if (lc->cmd == LC_SEGMENT_64) {
+            const struct segment_command_64 *sg = (const struct segment_command_64 *)lc;
+            const bool code = (sg->initprot & VM_PROT_EXECUTE) != 0;
+            const bool linkedit = strncmp(sg->segname, "__LINKEDIT", 16) == 0;
+            if (!code && !linkedit && sg->filesize >= sizeof(uintptr_t)) {
+                uintptr_t *words = (uintptr_t *)(slide + (uintptr_t)sg->vmaddr);
+                const size_t count = (size_t)(sg->filesize / sizeof(uintptr_t));
+                for (size_t k = 0; k < count; k++) {
+                    if (words[k] != (uintptr_t)from) continue;
+                    uintptr_t page = (uintptr_t)&words[k] & ~(uintptr_t)(pageSize - 1);
+                    if (vm_protect(mach_task_self(), (mach_vm_address_t)page, pageSize, false,
+                                   VM_PROT_READ | VM_PROT_WRITE | VM_PROT_COPY) != KERN_SUCCESS)
+                        continue;
+                    words[k] = (uintptr_t)to;
+                    found = true;
+                }
+            }
+        }
+        p += lc->cmdsize;
+    }
+    return found;
+}
+
+// 0 = not run, 1 = hook installed, 2 = hook failed.
+int monite_base_fix_state = 0;
+
+__attribute__((constructor)) static void monite_install_base_fix(void) {
+    MoniteImageName real = (MoniteImageName)dlsym(RTLD_DEFAULT, "dyld_get_image_name");
+    if (!real) {
+        monite_base_fix_state = 2;
+        return;
+    }
+    // Let dyld fill the lazy slot once, then swap the pointer inside our image.
+    (void)real(0);
+    const bool ok = monite_replace_pointer((const void *)real, (void *)monite_image_name_hook);
+    // Only store the real pointer after the scan: the scan would also hit this
+    // variable and turn the hook into a one-way recursion.
+    g_monite_real_image_name = real;
+    monite_base_fix_state = ok ? 1 : 2;
+}
 
 bool getType(unsigned int data) {
     int a = data & 0xffff8000;
