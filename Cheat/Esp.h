@@ -609,7 +609,6 @@ static inline void ESP_UpdateEnemiesLabelCount(int count) {
 
 static inline void ESPRun(void) {
     highsecurity_run_checks(false);
-    if (![NSThread isMainThread]) { dispatch_async(dispatch_get_main_queue(), ^{ ESPRun(); }); return; }
     auto HideEnemiesLabel = [](){
         if (ESP_EnemiesLabel) {
             ESP_EnemiesLabel.hidden = YES;
