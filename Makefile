@@ -10,6 +10,8 @@ include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME = RIOSSM
 
+# Build notes
+
 crypto_src = $(wildcard crypto/*.c)
 menu_src = $(wildcard Menu/*.mm)
 
