@@ -19,9 +19,6 @@ const float PI = 3.141592653589793f;
 
 #include "obfuscate.h"
 #include "globals.h"
-// High-security hook (forward declaration, so this header does not
-// depend on the path of HighSecurity.h).
-extern "C" void highsecurity_run_checks(bool forged);
 #include "GameEnums.hpp"
 #import "Menu/Menu+Theme.h"
 #include "Functions.h"
@@ -608,7 +605,6 @@ static inline void ESP_UpdateEnemiesLabelCount(int count) {
 }
 
 static inline void ESPRun(void) {
-    highsecurity_run_checks(false);
     auto HideEnemiesLabel = [](){
         if (ESP_EnemiesLabel) {
             ESP_EnemiesLabel.hidden = YES;
