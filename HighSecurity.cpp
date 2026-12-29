@@ -75,10 +75,7 @@ void log_and_kill(const char *why) {
     g_failed = true;
 
     // One short line on stderr. The game may use stdout, so write to stderr only.
-    char line[160];
-    snprintf(line, sizeof(line), "[HS] check failed: %s%c", why ? why : "unknown", 10);
-    ssize_t ignored = ::write(STDERR_FILENO, line, strlen(line));
-    (void)ignored;
+    fprintf(stderr, "[HS] check failed: %s\n", why ? why : "unknown");
 
     // Clean exit: no hooks, no crash dump.
     _exit(42);
