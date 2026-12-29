@@ -43,17 +43,21 @@ static inline UIImage *_ObfuscatedSystemImage(NSString *name) {
 - (void)_requestCloseFromServer { TryRequestMenuClose(); }
 
 - (UIImage *)_tabIcon:(MenuTab)tab {
-    static NSString *kScope = nil, *kEye = nil, *kGear = nil, *kPerson = nil, *kHammer = nil;
+    static NSString *kScope = nil, *kEye = nil, *kGear = nil, *kPerson = nil, *kWeapon = nil, *kMisc = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         kScope    = OBFNS("scope");
         kEye      = OBFNS("eye");
         kGear     = OBFNS("gearshape");
         kPerson   = OBFNS("person");
+        kWeapon   = OBFNS("flame.fill");
+        kMisc     = OBFNS("slider.horizontal.3");
     });
     switch (tab) {
         case MenuTabAimbot:   return IconAimbotB64()   ?: _ObfuscatedSystemImage(kScope);
         case MenuTabVisuals:  return IconEyeB64()      ?: _ObfuscatedSystemImage(kEye);
+        case MenuTabWeapon:   return IconWeaponB64()   ?: _ObfuscatedSystemImage(kWeapon);
+        case MenuTabMisc:     return IconMiscB64()     ?: _ObfuscatedSystemImage(kMisc);
         case MenuTabSettings: return IconSettingsB64() ?: _ObfuscatedSystemImage(kGear);
         case MenuTabAccount:  return IconAccountB64()  ?: _ObfuscatedSystemImage(kPerson);
     }
@@ -63,6 +67,8 @@ static inline UIImage *_ObfuscatedSystemImage(NSString *name) {
 - (NSString *)_tabTitle:(MenuTab)tab {
     static NSString *kAimbotKey   = nil;
     static NSString *kVisualsKey  = nil;
+    static NSString *kWeaponKey   = nil;
+    static NSString *kMiscKey     = nil;
     static NSString *kSettingsKey = nil;
     static NSString *kAccountKey  = nil;
     static NSString *kEmptyKey    = nil;
@@ -71,6 +77,8 @@ static inline UIImage *_ObfuscatedSystemImage(NSString *name) {
     dispatch_once(&onceToken, ^{
         kAimbotKey   = OBFNS("AIMBOT");
         kVisualsKey  = OBFNS("VISUALS");
+        kWeaponKey   = OBFNS("WEAPON");
+        kMiscKey     = OBFNS("MISC");
         kSettingsKey = OBFNS("SETTINGS");
         kAccountKey  = OBFNS("ACCOUNT");
         kEmptyKey    = OBFNS("");
@@ -79,6 +87,8 @@ static inline UIImage *_ObfuscatedSystemImage(NSString *name) {
     switch (tab) {
         case MenuTabAimbot:   return MoniteLocalized(kAimbotKey);
         case MenuTabVisuals:  return MoniteLocalized(kVisualsKey);
+        case MenuTabWeapon:   return MoniteLocalized(kWeaponKey);
+        case MenuTabMisc:     return MoniteLocalized(kMiscKey);
         case MenuTabSettings: return MoniteLocalized(kSettingsKey);
         case MenuTabAccount:  return MoniteLocalized(kAccountKey);
     }

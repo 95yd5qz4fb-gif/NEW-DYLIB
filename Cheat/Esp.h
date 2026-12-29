@@ -22,6 +22,7 @@ const float PI = 3.141592653589793f;
 #include "GameEnums.hpp"
 #import "Menu/Menu+Theme.h"
 #include "Functions.h"
+#include "FlyControl.h"
 
 #pragma once
 #include <cstdint>
@@ -73,6 +74,8 @@ bool autochangeweapon = false;
 bool POFFNNMOOBM = false;
 int GDKLMFLNNGM = 0;
 bool isfly = false;
+bool flyEnabled = false;
+float flySpeed = 10.0f;
 bool isBigHead = false;
 bool dash = false;
 bool BackJump = false;
@@ -657,7 +660,7 @@ static inline void ESPRun(void) {
     }
 
     bool anyFeature =
-        (Fov || ESPLine || ESPBox || ESPHealth || ESPName || ESPEnemies || ESPSkeleton);
+        (Fov || ESPLine || ESPBox || ESPHealth || ESPName || ESPEnemies || ESPSkeleton || ESPDistance);
 
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
@@ -917,9 +920,16 @@ static inline void ESPRun(void) {
             PathAddRect(path, CGRectMake(x0, y0, w, h));
         }
 
-        if (ESPName) {
-            std::string nickname = IsClientBot(enemy) ? "BOT" : getPlayerNickname(enemy);
-            if (!nickname.empty()) {
+        if (ESPName || ESPDistance) {
+            std::string nickname = ESPName ? (IsClientBot(enemy) ? "BOT" : getPlayerNickname(enemy)) : std::string();
+            NSString *distanceText = nil;
+            if (ESPDistance) {
+                Vector3 enemyPos = GetPlayerLocation(enemy);
+                Vector3 myPos    = GetPlayerLocation(me);
+                float dist       = Vector3::Distance(enemyPos, myPos);
+                distanceText     = [NSString stringWithFormat:OBFNS("%.0f m"), dist];
+            }
+            if (!nickname.empty() || distanceText != nil) {
                 auto it = nameLayers.find(enemy);
                 CATextLayer *textLayer;
                 if (it == nameLayers.end()) {
@@ -939,8 +949,15 @@ static inline void ESPRun(void) {
                     NSForegroundColorAttributeName: [UIColor whiteColor]
                 };
 
-                NSString *name = [NSString stringWithUTF8String:nickname.c_str()];
-                NSAttributedString *attrStr = [[NSAttributedString alloc] initWithString:name
+                NSMutableString *display = [NSMutableString string];
+                if (!nickname.empty()) {
+                    [display appendString:[NSString stringWithUTF8String:nickname.c_str()]];
+                }
+                if (distanceText != nil) {
+                    if (display.length > 0) [display appendString:@" "];
+                    [display appendString:distanceText];
+                }
+                NSAttributedString *attrStr = [[NSAttributedString alloc] initWithString:display
                                                                                attributes:attributes];
                 textLayer.string = attrStr;
 
@@ -1069,7 +1086,7 @@ static inline void ESPRun(void) {
         }
     }
 
-    if (!ESPName) {
+    if (!ESPName && !ESPDistance) {
         if (ESP_FillShape)   ESP_FillShape.path = nil;
         if (!ESPSkeleton && ESP_AccentShape) {
             ESP_AccentShape.path = nil;

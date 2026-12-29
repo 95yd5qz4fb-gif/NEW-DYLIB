@@ -18,6 +18,18 @@ extern std::string g_plan;
 
 @implementation Menu (Tabs)
 
+- (void)_actionFlyAltitudeUp {
+    MoniteFlyAdjustAltitude(1.0f);
+}
+
+- (void)_actionFlyAltitudeDown {
+    MoniteFlyAdjustAltitude(-1.0f);
+}
+
+- (void)_actionResetGuest {
+    MonitePresentGuestReset();
+}
+
 - (void)_buildTab:(MenuTab)tab into:(UIView *)container {
     const CGFloat kGapRow = 10.0;
     const CGFloat kGapRowTight = 12.0;
@@ -219,6 +231,7 @@ if (aimsilentnew) {
         [self _registerToggleKey:VisualsToggleKeyESPBox      binding:&ESPBox];
         [self _registerToggleKey:VisualsToggleKeyESPHealth   binding:&ESPHealth];
         [self _registerToggleKey:VisualsToggleKeyESPName     binding:&ESPName];
+        [self _registerToggleKey:VisualsToggleKeyESPDistance binding:&ESPDistance];
         [self _registerToggleKey:VisualsToggleKeyESPEnemies  binding:&ESPEnemies];
         bool isPro = (g_plan == "pro");
 
@@ -280,6 +293,15 @@ if (aimsilentnew) {
         [scroll addSubview:rowESPName];
         curY = CGRectGetMaxY(rowESPName.frame) + kGapRow;
 
+        UIView *rowESPDistance = [self makeCheckboxRowWithTitle:ML("Distance")
+                                                       toggleKey:VisualsToggleKeyESPDistance
+                                                       initialOn:(ESPDistance ? YES : NO)];
+        CGRect fDist = rowESPDistance.frame;
+        fDist.origin.y = PixelAlign(curY);
+        rowESPDistance.frame = fDist;
+        [scroll addSubview:rowESPDistance];
+        curY = CGRectGetMaxY(rowESPDistance.frame) + kGapRow;
+
         UIView *rowESPEnemies = [self makeCheckboxRowWithTitle:ML("Enemies Counter")
                                                       toggleKey:VisualsToggleKeyESPEnemies
                                                       initialOn:(ESPEnemies ? YES : NO)];
@@ -288,6 +310,81 @@ if (aimsilentnew) {
         rowESPEnemies.frame = f5;
         [scroll addSubview:rowESPEnemies];
         curY = CGRectGetMaxY(rowESPEnemies.frame) + kGapSectionEnd;
+
+        CGFloat contentH = MAX(scroll.bounds.size.height + 1.0, curY + 8.0);
+        scroll.contentSize = CGSizeMake(scroll.bounds.size.width, PixelAlign(contentH));
+
+    } else if (tab == MenuTabWeapon) {
+        UIScrollView *scroll = [self _makeContentScrollBelowY:y inContainer:container];
+        CGFloat curY = 0.0;
+
+        [self _registerToggleKey:MiscToggleKeySwapWeapon binding:&swapweapon];
+        UIView *rowSwap = [self makeCheckboxRowWithTitle:ML("Fast Weapon Swap")
+                                               toggleKey:MiscToggleKeySwapWeapon
+                                               initialOn:(swapweapon ? YES : NO)];
+        CGRect fSwap = rowSwap.frame;
+        fSwap.origin.y = PixelAlign(curY);
+        rowSwap.frame = fSwap;
+        [scroll addSubview:rowSwap];
+        curY = CGRectGetMaxY(rowSwap.frame) + kGapSectionEnd;
+
+        CGFloat contentH = MAX(scroll.bounds.size.height + 1.0, curY + 8.0);
+        scroll.contentSize = CGSizeMake(scroll.bounds.size.width, PixelAlign(contentH));
+
+    } else if (tab == MenuTabMisc) {
+        UIScrollView *scroll = [self _makeContentScrollBelowY:y inContainer:container];
+        CGFloat curY = 0.0;
+
+        [self _registerToggleKey:MiscToggleKeyFly binding:&flyEnabled];
+        UIView *rowFly = [self makeCheckboxRowWithTitle:ML("Fly")
+                                              toggleKey:MiscToggleKeyFly
+                                              initialOn:(flyEnabled ? YES : NO)];
+        CGRect fFly = rowFly.frame;
+        fFly.origin.y = PixelAlign(curY);
+        rowFly.frame = fFly;
+        [scroll addSubview:rowFly];
+        curY = CGRectGetMaxY(rowFly.frame) + kGapRow;
+
+        [self _registerSliderKey:MiscSliderKeyFlySpeed binding:&flySpeed];
+        UIView *rowFlySpeed = [self makeSliderRowWithTitle:ML("Fly Speed")
+                                                 minValue:1.0
+                                                 maxValue:30.0
+                                                    step:1.0
+                                                 initial:flySpeed
+                                               sliderKey:MiscSliderKeyFlySpeed
+                                                  action:nil
+                                                  format:^NSString* (CGFloat v) {
+            return [NSString stringWithFormat:OBFNS("(%.0f m/s)"), v];
+        }];
+        CGRect fSpeed = rowFlySpeed.frame;
+        fSpeed.origin.y = PixelAlign(curY);
+        rowFlySpeed.frame = fSpeed;
+        [scroll addSubview:rowFlySpeed];
+        curY = CGRectGetMaxY(rowFlySpeed.frame) + kGapRow;
+
+        UIView *rowAltUp = [self makeActionButtonRowWithTitle:ML("Altitude +1 m")
+                                                       action:@selector(_actionFlyAltitudeUp)];
+        CGRect fAltUp = rowAltUp.frame;
+        fAltUp.origin.y = PixelAlign(curY);
+        rowAltUp.frame = fAltUp;
+        [scroll addSubview:rowAltUp];
+        curY = CGRectGetMaxY(rowAltUp.frame) + kGapRow;
+
+        UIView *rowAltDown = [self makeActionButtonRowWithTitle:ML("Altitude -1 m")
+                                                         action:@selector(_actionFlyAltitudeDown)];
+        CGRect fAltDown = rowAltDown.frame;
+        fAltDown.origin.y = PixelAlign(curY);
+        rowAltDown.frame = fAltDown;
+        [scroll addSubview:rowAltDown];
+        curY = CGRectGetMaxY(rowAltDown.frame) + kGapRow;
+
+        UIView *rowGuest = [self makeActionButtonRowWithTitle:ML("Reset Guest")
+                                                      action:@selector(_actionResetGuest)];
+        CGRect fGuest = rowGuest.frame;
+        fGuest.origin.y = PixelAlign(curY);
+        rowGuest.frame = fGuest;
+        [scroll addSubview:rowGuest];
+        curY = CGRectGetMaxY(rowGuest.frame) + kGapSectionEnd;
 
         CGFloat contentH = MAX(scroll.bounds.size.height + 1.0, curY + 8.0);
         scroll.contentSize = CGSizeMake(scroll.bounds.size.width, PixelAlign(contentH));

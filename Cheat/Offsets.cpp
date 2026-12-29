@@ -116,6 +116,17 @@ uintptr_t Offsets::LocalPlayer_PlayerID2 = 0;
 uintptr_t Offsets::IsFalling = 0;
 uintptr_t Offsets::get_CurrentLocalPlayer = 0;
 uintptr_t Offsets::Transform_INTERNAL_GetPosition = 0;
+
+uintptr_t Offsets::ResetSwapWeaponTime = 0;
+uintptr_t Offsets::GuestManager = 0;
+uintptr_t Offsets::ResetGuest = 0;
+uintptr_t Offsets::APICCTMove = 0;
+uintptr_t Offsets::IsMoving = 0;
+uintptr_t Offsets::IsParachuting = 0;
+uintptr_t Offsets::IsInVehicleFunc = 0;
+uintptr_t Offsets::IsAvatarReadyFunc = 0;
+uintptr_t Offsets::IsClientBotField = 0;
+uintptr_t Offsets::HipTFFunc = 0;
 // Offsets for Free Fire (UnityFramework-relative, same values as the old Sh4ko build)
 void initOffsets(void) {
     Offsets::get_main                        = 0x8D444B8; // Camera get_camera
@@ -157,4 +168,16 @@ void initOffsets(void) {
     Offsets::IsInVehicle                     = 0;
     Offsets::IsClientBot                     = 0;
     Offsets::IsAvatarInit                    = 0;
+
+    // OB56 port offsets
+    Offsets::ResetSwapWeaponTime             = 0x5B1C25C;
+    Offsets::GuestManager                    = 0x7333464;
+    Offsets::ResetGuest                      = 0x7334E68;
+    Offsets::APICCTMove                      = 0x5B1137C;
+    Offsets::IsMoving                        = 0x5B0F004;
+    Offsets::IsParachuting                   = 0x5B033D8;
+    Offsets::IsInVehicleFunc                 = 0x5B03640;
+    Offsets::IsAvatarReadyFunc               = 0x5B1683C;
+    Offsets::IsClientBotField                = 0x518;
+    Offsets::HipTFFunc                       = 0x5BB5EE4;
 }

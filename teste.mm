@@ -1949,7 +1949,28 @@ else if (key == std::string(OBF_C("LocalPlayer_PlayerID2")))             Offsets
 else if (key == std::string(OBF_C("IsFalling")))             Offsets::IsFalling = value;
 else if (key == std::string(OBF_C("get_CurrentLocalPlayer")))             Offsets::get_CurrentLocalPlayer = value;
 else if (key == std::string(OBF_C("Transform_INTERNAL_GetPosition")))             Offsets::Transform_INTERNAL_GetPosition = value;
+else if (key == std::string(OBF_C("ResetSwapWeaponTime")))             Offsets::ResetSwapWeaponTime = value;
+else if (key == std::string(OBF_C("GuestManager")))                    Offsets::GuestManager = value;
+else if (key == std::string(OBF_C("ResetGuest")))                      Offsets::ResetGuest = value;
+else if (key == std::string(OBF_C("APICCTMove")))                      Offsets::APICCTMove = value;
+else if (key == std::string(OBF_C("IsMoving")))                        Offsets::IsMoving = value;
+else if (key == std::string(OBF_C("IsParachuting")))                   Offsets::IsParachuting = value;
+else if (key == std::string(OBF_C("IsInVehicleFunc")))                 Offsets::IsInVehicleFunc = value;
+else if (key == std::string(OBF_C("IsAvatarReadyFunc")))               Offsets::IsAvatarReadyFunc = value;
+else if (key == std::string(OBF_C("IsClientBotField")))                Offsets::IsClientBotField = value;
+else if (key == std::string(OBF_C("HipTFFunc")))                       Offsets::HipTFFunc = value;
         }
+        // OB56 port: use same-build defaults when the server does not provide these offsets
+        if (Offsets::ResetSwapWeaponTime == 0) Offsets::ResetSwapWeaponTime = 0x5B1C25C;
+        if (Offsets::GuestManager == 0)        Offsets::GuestManager = 0x7333464;
+        if (Offsets::ResetGuest == 0)          Offsets::ResetGuest = 0x7334E68;
+        if (Offsets::APICCTMove == 0)          Offsets::APICCTMove = 0x5B1137C;
+        if (Offsets::IsMoving == 0)            Offsets::IsMoving = 0x5B0F004;
+        if (Offsets::IsParachuting == 0)       Offsets::IsParachuting = 0x5B033D8;
+        if (Offsets::IsInVehicleFunc == 0)     Offsets::IsInVehicleFunc = 0x5B03640;
+        if (Offsets::IsAvatarReadyFunc == 0)   Offsets::IsAvatarReadyFunc = 0x5B1683C;
+        if (Offsets::IsClientBotField == 0)    Offsets::IsClientBotField = 0x518;
+        if (Offsets::HipTFFunc == 0)           Offsets::HipTFFunc = 0x5BB5EE4;
     } catch (...) {
         ShowErrorAlert(
             [NSString stringWithUTF8String:AY_OBFUSCATE("Error")],
@@ -2439,11 +2460,112 @@ void TryRequestMenuClose(void) {
   _MenuApplyState(NO);
 }
 
+// ==== OB56 port: Fly, Fast Weapon Swap, Reset Guest ====
+extern bool swapweapon;
+
+static bool MoniteOB56RuntimeReady(void) { return getRealOffset(Offsets::CurrentMatch) != 0; }
+
+namespace {
+struct MoniteFlyState { bool active = false; float targetAltitude = 0.0f; float pendingAdjust = 0.0f; double lastTime = 0.0; };
+MoniteFlyState gMoniteFly;
+
+void MoniteFlyDisengage(void) {
+    gMoniteFly.active = false;
+    gMoniteFly.pendingAdjust = 0.0f;
+    gMoniteFly.lastTime = 0.0;
+}
+
+void MoniteFlyTick(void) {
+    if (!flyEnabled || !MoniteOB56RuntimeReady()) { MoniteFlyDisengage(); return; }
+    void* match = Curent_Match();
+    void* player = match ? GetLocalPlayer(match) : nullptr;
+    if (!match || !player || get_IsDieing(player) || IsParachuting(player) || IsInVehicle(player)) {
+        MoniteFlyDisengage();
+        return;
+    }
+    void* hip = GetHipTF(player);
+    if (!hip) return;
+    Vector3 pos3 = GetHipPosition(player);
+    FlyControl::Vec3 pos{pos3.x, pos3.y, pos3.z};
+    if (!FlyControl::IsValidPoint(pos)) return;
+    if (!gMoniteFly.active) {
+        gMoniteFly.active = true;
+        gMoniteFly.targetAltitude = pos.y;
+        gMoniteFly.pendingAdjust = 0.0f;
+    }
+    gMoniteFly.targetAltitude += gMoniteFly.pendingAdjust;
+    gMoniteFly.pendingAdjust = 0.0f;
+
+    const double now = [NSProcessInfo processInfo].systemUptime;
+    const float dt = gMoniteFly.lastTime > 0.0 ? float(now - gMoniteFly.lastTime) : FlyControl::kMinDt;
+    gMoniteFly.lastTime = now;
+
+    FlyControl::Input in{};
+    in.playerPos = pos;
+    Vector3 fwd3 = GetForward(hip);
+    in.facing = {fwd3.x, fwd3.y, fwd3.z};
+    in.targetAltitude = gMoniteFly.targetAltitude;
+    in.moving = IsMoving(player);
+    in.speed = flySpeed;
+    in.dt = dt;
+    const FlyControl::Vec3 step = FlyControl::ComputeStep(in);
+    APICCTMoveFunc(player, Vector3(step.x, step.y, step.z));
+}
+}
+
+void MoniteFlyAdjustAltitude(float meters) {
+    if (!std::isfinite(meters)) return;
+    gMoniteFly.pendingAdjust += meters;
+}
+
+static void MoniteSwapWeaponTick(void) {
+    if (!swapweapon || !MoniteOB56RuntimeReady()) return;
+    void* match = Curent_Match();
+    void* player = match ? GetLocalPlayer(match) : nullptr;
+    if (match && player) ResetSwapWeaponTimeFunc(player);
+}
+
+enum MoniteGuestResetResult {
+    MoniteGuestResetWrongBuild = 0,
+    MoniteGuestResetInMatch,
+    MoniteGuestResetNotReady,
+    MoniteGuestResetRequested
+};
+
+static MoniteGuestResetResult MoniteRequestGuestReset(void) {
+    if (getRealOffset(Offsets::ResetGuest) == 0 || getRealOffset(Offsets::GuestManager) == 0)
+        return MoniteGuestResetWrongBuild;
+    void* match = Curent_Match();
+    if (match && GetLocalPlayer(match)) return MoniteGuestResetInMatch;
+    void* (*managerFn)(void*) = (void* (*)(void*))getRealOffset(Offsets::GuestManager);
+    void* manager = managerFn ? managerFn(nullptr) : nullptr;
+    if (!manager) return MoniteGuestResetNotReady;
+    void* sdk = nullptr;
+    std::memcpy(&sdk, static_cast<char*>(manager) + 0x78, sizeof(sdk));
+    if (!sdk) return MoniteGuestResetNotReady;
+    void (*resetFn)(void*) = (void (*)(void*))getRealOffset(Offsets::ResetGuest);
+    if (!resetFn) return MoniteGuestResetWrongBuild;
+    resetFn(manager);
+    return MoniteGuestResetRequested;
+}
+
+static NSString *MoniteGuestResetMessage(MoniteGuestResetResult result) {
+    switch (result) {
+        case MoniteGuestResetWrongBuild: return @"The matching OB56 binary is not loaded.";
+        case MoniteGuestResetInMatch: return @"Return to the login screen before resetting the guest login.";
+        case MoniteGuestResetNotReady: return @"The guest login SDK is not ready.";
+        case MoniteGuestResetRequested: return @"Guest reset requested. Return to login and select Guest. The game controls the result.";
+    }
+    return @"";
+}
+
 void runAimbotLoop(CADisplayLink *displayLink) {
     // Do not call game functions until UnityFramework is mapped and offsets resolve.
     if (getRealOffset(Offsets::CurrentMatch) == 0) return;
     if (Aimbot) AimbotRun();
     ESPRun();
+    MoniteFlyTick();
+    MoniteSwapWeaponTick();
 }
 
 static void _FlushPendingMenuAction(void) {
@@ -3334,6 +3456,30 @@ static inline UIViewController *MoniteTopMostVC(void) {
     UIViewController *vc = key.rootViewController;
     while (vc.presentedViewController) vc = vc.presentedViewController;
     return vc;
+}
+
+void MonitePresentGuestReset(void) {
+    if (![NSThread isMainThread]) {
+        dispatch_async(dispatch_get_main_queue(), ^{ MonitePresentGuestReset(); });
+        return;
+    }
+    UIViewController *presenter = MoniteTopMostVC();
+    if (!presenter) return;
+    if ([presenter isKindOfClass:UIAlertController.class]) return;
+    UIAlertController *confirm = [UIAlertController alertControllerWithTitle:@"Reset Guest"
+        message:@"This resets the local guest login. Link your current guest account first if you want to keep access."
+        preferredStyle:UIAlertControllerStyleAlert];
+    [confirm addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [confirm addAction:[UIAlertAction actionWithTitle:@"Reset" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
+        NSString *result = MoniteGuestResetMessage(MoniteRequestGuestReset());
+        dispatch_async(dispatch_get_main_queue(), ^{
+            UIAlertController *info = [UIAlertController alertControllerWithTitle:@"Guest Login"
+                message:result preferredStyle:UIAlertControllerStyleAlert];
+            [info addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+            [presenter presentViewController:info animated:YES completion:nil];
+        });
+    }]];
+    [presenter presentViewController:confirm animated:YES completion:nil];
 }
 
 static inline BOOL MoniteVCShowsDone(UIViewController *vc) {

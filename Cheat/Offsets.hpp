@@ -117,4 +117,16 @@ struct Offsets {
     static uintptr_t IsFalling;
     static uintptr_t get_CurrentLocalPlayer;
     static uintptr_t Transform_INTERNAL_GetPosition;
+
+    // OB56 port: Fast Weapon Swap, Fly, Reset Guest, real bot/avatar checks
+    static uintptr_t ResetSwapWeaponTime;
+    static uintptr_t GuestManager;
+    static uintptr_t ResetGuest;
+    static uintptr_t APICCTMove;
+    static uintptr_t IsMoving;
+    static uintptr_t IsParachuting;
+    static uintptr_t IsInVehicleFunc;
+    static uintptr_t IsAvatarReadyFunc;
+    static uintptr_t IsClientBotField;
+    static uintptr_t HipTFFunc;
 };

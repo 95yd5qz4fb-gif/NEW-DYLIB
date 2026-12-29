@@ -106,6 +106,10 @@ extern const CGFloat kHeaderBottomGap;
 BOOL __fn_hideCaptureForView(UIView *v, BOOL hidden);
 void _ApplyStreamMaskIfNeeded(void);
 
+// OB56 port runtime actions
+void MoniteFlyAdjustAltitude(float meters);
+void MonitePresentGuestReset(void);
+
 extern float AimbotFOV;
 extern float AimSpeed;
 extern int AimMode;
@@ -182,6 +186,9 @@ extern bool freeswim;
 extern bool forcefog;
 extern bool forceHitGroup;
 extern bool ESPSkeleton;
+extern bool ESPDistance;
+extern bool flyEnabled;
+extern float flySpeed;
 extern int  AimbotStyleBinding;
 extern bool dash;          // NOVO
 extern bool ghost;
@@ -203,6 +210,7 @@ typedef NS_ENUM(NSInteger, VisualsToggleKey) {
     VisualsToggleKeyESPEnemies= 105,
     VisualsToggleKeyCircleFOV = 106, 
     VisualsToggleKeyESPSkeleton = 107,
+    VisualsToggleKeyESPDistance = 108,
 };
 
 // Updated Menu+Internals.h (add to enums)
@@ -278,7 +286,8 @@ const NSInteger kTagAccentLabel = 9701;
 
 typedef NS_ENUM(NSInteger, MiscSliderKey) {
     MiscSliderKeyMedikitRate     = 150,
-    MiscSliderKeyFastRunSpeed    = 151
+    MiscSliderKeyFastRunSpeed    = 151,
+    MiscSliderKeyFlySpeed        = 152
 };
 
 static const NSInteger kTagMiscScroll = 88101;

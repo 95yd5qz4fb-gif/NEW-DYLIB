@@ -72,6 +72,9 @@ extern UIView *ESP_Host;
 #define kUD_ShowFpsDynamicIsland OBFNS("show_fps_dynamic_island")
 
 #define kUD_ESPSkeleton        OBFNS("esp_skeleton")
+#define kUD_ESPDistance        OBFNS("esp_distance")
+#define kUD_FlyEnabled         OBFNS("fly_enabled")
+#define kUD_FlySpeed           OBFNS("fly_speed")
 #define kUD_HideOnSpectate     OBFNS("hide_on_spectate")
 #define kUD_AimKillEnable      OBFNS("aim_kill_enable")
 #define kUD_FlyPlayers         OBFNS("fly_players")
@@ -240,6 +243,9 @@ int _languageIndexBinding;
 
         // NOVOS já existentes
         kUD_ESPSkeleton       : @(NO),
+        kUD_ESPDistance       : @(NO),
+        kUD_FlyEnabled        : @(NO),
+        kUD_FlySpeed          : @(10.0f),
         kUD_HideOnSpectate    : @(NO),
         kUD_AimKillEnable     : @(NO),
         kUD_FlyPlayers        : @(NO),
@@ -323,6 +329,9 @@ int _languageIndexBinding;
 
         // NOVOS
         kUD_ESPSkeleton       : @(ESPSkeleton),
+        kUD_ESPDistance       : @(ESPDistance),
+        kUD_FlyEnabled        : @(flyEnabled),
+        kUD_FlySpeed          : @(flySpeed),
         kUD_HideOnSpectate    : @(norenderespandaimbot),
         kUD_AimKillEnable     : @(aimkillenable),
         kUD_FlyPlayers        : @(isfly),
@@ -363,6 +372,10 @@ int _languageIndexBinding;
     _ignoreenemiesinvehicle= [d[kUD_IgnoreInVehicle] boolValue];
 
     ESPSkeleton       = [d[kUD_ESPSkeleton] boolValue];
+    ESPDistance       = [d[kUD_ESPDistance] boolValue];
+    flyEnabled        = [d[kUD_FlyEnabled] boolValue];
+    flySpeed          = [d[kUD_FlySpeed] floatValue];
+    if (!(flySpeed >= 1.0f && flySpeed <= 30.0f)) flySpeed = 10.0f;
 
     NSInteger style = 0;
     NSNumber *styleNum = d[kUD_AimbotStyle];
@@ -827,12 +840,16 @@ static const CGSize kBaseMenuSize = (CGSize){ 440.0, 340.0 };
 - (NSArray<UIImage *> *)_sidebarIcons {
     UIImage *aim   = IconAimbotB64()   ?: [UIImage systemImageNamed:@"scope"];
     UIImage *eye   = IconEyeB64()      ?: [UIImage systemImageNamed:@"eye"];
+    UIImage *weap  = IconWeaponB64()   ?: [UIImage systemImageNamed:@"flame.fill"];
+    UIImage *misc  = IconMiscB64()     ?: [UIImage systemImageNamed:@"slider.horizontal.3"];
     UIImage *gear  = IconSettingsB64() ?: [UIImage systemImageNamed:@"gearshape"];
     UIImage *acct  = IconAccountB64()  ?: [UIImage systemImageNamed:@"person"];
 
     return @[
         MoniteTemplate(aim),
         MoniteTemplate(eye),
+        MoniteTemplate(weap),
+        MoniteTemplate(misc),
         MoniteTemplate(gear),
         MoniteTemplate(acct),
     ];
@@ -1683,6 +1700,15 @@ static const CGFloat kSliderRowH   = 36.0;
             if (v > 15.0f) v = 15.0f;
             fastRunSpeed = v;
             [ud setFloat:fastRunSpeed forKey:kUD_FastRunSpeed];
+            [ud synchronize];
+        } break;
+
+        case MiscSliderKeyFlySpeed: {
+            float v = (float)sender.value;
+            if (v < 1.0f) v = 1.0f;
+            if (v > 30.0f) v = 30.0f;
+            flySpeed = v;
+            [ud setFloat:flySpeed forKey:kUD_FlySpeed];
             [ud synchronize];
         } break;
 

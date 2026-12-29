@@ -6,6 +6,8 @@ NS_ASSUME_NONNULL_BEGIN
 typedef NS_ENUM(NSInteger, MenuTab) {
     MenuTabAimbot = 0,
     MenuTabVisuals,
+    MenuTabWeapon,
+    MenuTabMisc,
     MenuTabSettings,
     MenuTabAccount
 };

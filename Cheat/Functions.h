@@ -241,8 +241,10 @@ bool get_InPhysicFreeze(void* player) {
 }
 
 bool IsInVehicle(void* player) {
-    (void)player;
-    return false;
+    if (!player || !Offsets::IsInVehicleFunc) return false;
+    static bool (*func)(void*) = nullptr;
+    if (!func) func = (bool (*)(void*))getRealOffset(Offsets::IsInVehicleFunc);
+    return func ? func(player) : false;
 }
 
 Vector3 WorldToScreenPoint(void* worldCam, Vector3 worldPos) {
@@ -332,13 +334,16 @@ bool IsVisible(void* player) {
 }
 
 bool IsClientBot(void* player) {
-    (void)player;
-    return false;
+    if (!player || !Offsets::IsClientBotField) return false;
+    return *reinterpret_cast<const bool*>(reinterpret_cast<uintptr_t>(player) + Offsets::IsClientBotField);
 }
 
 bool IsAvatar(void* player) {
-    (void)player;
-    return true;
+    if (!player) return false;
+    if (!Offsets::IsAvatarReadyFunc) return true;
+    static bool (*func)(void*) = nullptr;
+    if (!func) func = (bool (*)(void*))getRealOffset(Offsets::IsAvatarReadyFunc);
+    return func ? func(player) : true;
 }
 
 // Bone getters use the same methods as the old Sh4ko build
@@ -355,8 +360,8 @@ static Vector3 GetBonePos(void* player, uintptr_t offset) {
 }
 
 Vector3 GetHipPosition(void* player)            { return GetBonePos(player, 0x5BB5EE4); }
-Vector3 GetLeftShoulderPosition(void* player)  { (void)player; return Vector3::Zero(); }
-Vector3 GetRightShoulderPosition(void* player) { (void)player; return Vector3::Zero(); }
+Vector3 GetLeftShoulderPosition(void* player)  { return GetBonePos(player, 0x5CD9394); }
+Vector3 GetRightShoulderPosition(void* player) { return GetBonePos(player, 0x5CD9500); }
 Vector3 GetLeftAnklePosition(void* player)     { return GetBonePos(player, 0x5BB632C); }
 Vector3 GetRightAnklePosition(void* player)    { return GetBonePos(player, 0x5BB6438); }
 Vector3 GetLeftToePosition(void* player)       { return GetBonePos(player, 0x5BB6544); }
@@ -454,7 +459,37 @@ void* GetHeadTF(void *player)
 
 void* GetHipTF(void *player)
 {
-    return ((void* (*)(void *))getRealOffset(Offsets::GetHipTF)) (player); //public virtual Transform GetHeadTF() { } // okk
+    uintptr_t rva = Offsets::GetHipTF ? Offsets::GetHipTF : Offsets::HipTFFunc;
+    if (!player || !rva) return nullptr;
+    return ((void* (*)(void *))getRealOffset(rva)) (player);
+}
+
+bool IsMoving(void* player) {
+    if (!player || !Offsets::IsMoving) return false;
+    static bool (*func)(void*) = nullptr;
+    if (!func) func = (bool (*)(void*))getRealOffset(Offsets::IsMoving);
+    return func ? func(player) : false;
+}
+
+bool IsParachuting(void* player) {
+    if (!player || !Offsets::IsParachuting) return false;
+    static bool (*func)(void*) = nullptr;
+    if (!func) func = (bool (*)(void*))getRealOffset(Offsets::IsParachuting);
+    return func ? func(player) : false;
+}
+
+void ResetSwapWeaponTimeFunc(void* player) {
+    if (!player || !Offsets::ResetSwapWeaponTime) return;
+    static void (*func)(void*) = nullptr;
+    if (!func) func = (void (*)(void*))getRealOffset(Offsets::ResetSwapWeaponTime);
+    if (func) func(player);
+}
+
+void APICCTMoveFunc(void* player, Vector3 step) {
+    if (!player || !Offsets::APICCTMove) return;
+    static void (*func)(void*, Vector3) = nullptr;
+    if (!func) func = (void (*)(void*, Vector3))getRealOffset(Offsets::APICCTMove);
+    if (func) func(player, step);
 }
 
 void *get_gameObject(void *Pthis)
