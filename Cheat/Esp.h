@@ -697,6 +697,18 @@ static inline void ESPRun(void) {
     [CATransaction setAnimationDuration:0.0];
 
     if (!anyFeature) {
+        if (ESP_FOVShape)         ESP_FOVShape.path = nil;
+        if (ESP_Shape)            ESP_Shape.path = nil;
+        if (ESP_FillShape)        ESP_FillShape.path = nil;
+        if (ESP_AccentShape)      ESP_AccentShape.path = nil;
+        if (ESP_HealthShape)      ESP_HealthShape.path = nil;
+        if (ESP_HealthFillGreen)  ESP_HealthFillGreen.path = nil;
+        if (ESP_HealthFillYellow) ESP_HealthFillYellow.path = nil;
+        if (ESP_HealthFillRed)    ESP_HealthFillRed.path = nil;
+        for (auto &pair : nameLayers) { [pair.second removeFromSuperlayer]; }
+        nameLayers.clear();
+        HideEnemiesLabel();
+        [CATransaction commit];
         return;
     }
 
