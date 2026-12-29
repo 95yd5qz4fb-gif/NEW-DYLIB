@@ -8,7 +8,6 @@
 #import <sys/mman.h>
 #import <sched.h>
 #import <mach/mach_time.h>
-#import "Bypass/MoniteAPI.h"
 #import "obfuscate.h"
 #include <time.h>
 #include <vector>
@@ -2665,8 +2664,6 @@ static void _MaybeSetupMenuAfterAssets(void) {
 
   setupMenu();
   monite_trace("menu_setup");
-  extern int monite_base_fix_state;
-  monite_trace(monite_base_fix_state == 1 ? "base_hook_ok" : "base_hook_fail");
 
   if (gLocalWantsOpen) {
     _MenuApplyState(YES);

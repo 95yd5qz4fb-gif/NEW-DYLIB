@@ -83,6 +83,32 @@ float FlyautoSpeed;
 bool enemyVisibilityOverride = false;
 bool isbackjump = false;
 
+// Legacy menu toggles (definitions previously supplied by Bypass/MoniteAPI.a)
+bool forceHighFPS = false;
+bool resetguest = false;
+bool norecoil = false;
+bool swapweapon = false;
+bool aimsilent = false;
+bool fastReload = false;
+bool enableBlood = false;
+bool noWater = false;
+bool fastMedikit = false;
+bool infiniteAmmo = false;
+bool fastRunWithWeapon = false;
+float fastRunSpeed = 15.0f;
+float medikitRate = 0.8f;
+bool aimsilent2 = false;
+bool freemove = false;
+bool freeswim = false;
+bool forcefog = false;
+bool forceHitGroup = false;
+bool ghost = false;
+bool fastparachute = false;
+bool kick = false;
+bool aimsilentnew = false;
+int g_AimSilentTargetMode = 0;
+int hitaimsilent = 1;
+
     void* DamageInfo;
     clock_t AimDelay;
     int AimFPS = (1000000 / 50);
