@@ -66,6 +66,18 @@ BOOL monite_http_post_raw(NSString *hostNS, int port, BOOL useTLS,
                           const char *body, size_t body_len,
                           std::string &out_body_only)
 {
+    // Authorization removed: this client never talks to the licence server.
+    (void)hostNS; (void)port; (void)useTLS; (void)pathNS;
+    (void)body; (void)body_len; (void)out_body_only;
+    return NO;
+}
+
+#if 0
+static BOOL monite_http_post_raw_legacy(NSString *hostNS, int port, BOOL useTLS,
+                          NSString *pathNS,
+                          const char *body, size_t body_len,
+                          std::string &out_body_only)
+{
     static std::once_flag curl_once;
     std::call_once(curl_once, [](){ curl_global_init(CURL_GLOBAL_DEFAULT); });
 
@@ -113,6 +125,7 @@ BOOL monite_http_post_raw(NSString *hostNS, int port, BOOL useTLS,
     curl_easy_cleanup(curl);
     return res == CURLE_OK ? YES : NO;
 }
+#endif
 
 // ===== Util =====
 BOOL MoniteCheckSHA256(NSData *data, NSString *expectHex) {

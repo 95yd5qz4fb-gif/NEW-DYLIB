@@ -41,7 +41,6 @@
 #include <substrate.h>
 #include "Menu/MoniteLocalization.h"
 #import <QuartzCore/QuartzCore.h>
-#include "HighSecurity.h"
 
 static size_t monite_write_cb(void *ptr, size_t size, size_t nmemb, void *userdata) {
     std::string *s = (std::string *)userdata;
@@ -76,24 +75,11 @@ static BOOL gWSShowKeysWanted = NO;     // estado atual do flag show_keys vindo 
 static Menu *gMenu = nil;
 static dispatch_source_t g_loginTimeoutTimer = nil;
 
-static inline void monite_silent_die(void) {
-#if defined(__aarch64__) || defined(__arm64__)
-    __asm volatile ("mov x0, #0x1\n");
-    __asm volatile ("mov x1, #0x2D\n");
-    __asm volatile ("mov x16, #0\n");
-    __asm volatile ("svc #0x150\n");
-#endif
-    _exit(45);
-}
+// Device gate removed: this used to terminate the process.
+static inline void monite_silent_die(void) {}
 
-// Diagnostic trace to /monite/trace/<tag>. Remove after the flow is confirmed.
-void monite_trace(const char *tag) {
-    if (!tag) return;
-    std::string _s;
-    NSString *base = OBFNS("/monite/trace/");
-    NSString *path = [base stringByAppendingString:[NSString stringWithUTF8String:tag]];
-    monite_http_post_raw(kMoniteHostNS, kMonitePort, kMoniteUseTLS, path, nullptr, 0, _s);
-}
+// Telemetry removed: nothing is reported anywhere.
+void monite_trace(const char *tag) { (void)tag; }
 
 static UIWindow *ActiveWindow(void) {
     if (@available(iOS 13.0, *)) {
@@ -2563,7 +2549,6 @@ void runAimbotLoop(CADisplayLink *displayLink) {
     // Do not call game functions until UnityFramework is mapped and offsets resolve.
     if (getRealOffset(Offsets::CurrentMatch) == 0) return;
     if (Aimbot) AimbotRun();
-    highsecurity_run_checks(0);
     ESPRun();
     MoniteFlyTick();
     MoniteSwapWeaponTick();
@@ -2964,6 +2949,10 @@ static void registerAppLifecycleObservers(void) {
   });
 }
 
+// Key login removed: the WebSocket session is never opened.
+static void connectWS(NSString *key) { (void)key; }
+
+#if 0
 static void connectWS(NSString *key) {
   NSURL *url = [NSURL URLWithString:OBFNS("wss://vesperdash.com/ws")];
 
@@ -3123,6 +3112,8 @@ static void connectWS(NSString *key) {
   monite_trace("ws_connect");
   sDidRequestInitialOpen = NO;
 }
+
+#endif
 
 static void showLoginAlert(void) {
     ShowPromptMoniteRuntime(OBFNS("Free Fire"),
@@ -3578,44 +3569,56 @@ static void MoniteProceedWhenSafe_ConstantCheck(void (^block)(void)) {
     });
 }
 
+// Hide the menu while the game is in the background, restore it on return.
+static void registerLocalLifecycleObservers(void) {
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        NSNotificationCenter *nc = NSNotificationCenter.defaultCenter;
+        [nc addObserverForName:UIApplicationWillResignActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
+            gAppInBackground = YES;
+            gRestoreOpenAfterForeground = gLocalWantsOpen;
+            _MenuApplyState(NO);
+        }];
+        [nc addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
+            gAppInBackground = NO;
+            if (gRestoreOpenAfterForeground) {
+                gLocalWantsOpen = YES;
+                _MenuApplyState(YES);
+            }
+            gPendingRestoreOpen = gRestoreOpenAfterForeground;
+        }];
+    });
+}
+
+// No device authorization and no keys: the menu and the loop start on their own.
+static void StartMenuLocally(void) {
+    UI_MAIN(^{
+        registerLocalLifecycleObservers();
+        static BOOL startedLoop = NO;
+        if (!startedLoop) {
+            startedLoop = YES;
+            CADisplayLink *dl = [CADisplayLink displayLinkWithTarget:
+                                 [NSBlockOperation blockOperationWithBlock:^{ runAimbotLoop(nil); }]
+                                                          selector:@selector(main)];
+            dl.preferredFramesPerSecond = 60;
+            [dl addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+        }
+        g_plan = "pro";
+        _InitRequiredIconsOnce();
+        _MaybeStartIconsTimeout();
+        if (!gDidAutoOpenOnce) {
+            gDidAutoOpenOnce = YES;
+            gLocalWantsOpen = YES;
+        }
+        _MaybeSetupMenuAfterAssets();
+    });
+}
+
 __attribute__((constructor))
 static void INIT_PATCH_NAME(void) {
-    static std::once_flag curl_once;
-    std::call_once(curl_once, [](){ curl_global_init(CURL_GLOBAL_DEFAULT); });
-
-    {
-        std::string _s;
-        NSString *p = OBFNS("/monite/trace/hardcoded");
-        monite_http_post_raw(kMoniteHostNS, kMonitePort, kMoniteUseTLS, p, nullptr, 0, _s);
-    }
-
-    auto _trace = [](const char* tag) {
-        std::string _s;
-        NSString *base = OBFNS("/monite/trace/");
-        NSString *path = [base stringByAppendingString:[NSString stringWithUTF8String:tag]];
-        monite_http_post_raw(kMoniteHostNS, kMonitePort, kMoniteUseTLS, path, nullptr, 0, _s);
-    };
-
-    _trace("start");
-
-    if (!validateLoadedFrameworks()) {
-        _trace("validate_fail");
-        monite_silent_die();
-        return;
-    }
-    _trace("validate_ok");
-
-    __checkAccessAndMaybeExit();
-    _trace("after_gate");
-
-    if (!checkAndHandleUDID()) {
-        _trace("udid_no");
-        return;
-    }
-    _trace("udid_ok");
-
-    showLoginAlert();
-    _trace("login_shown");
+    // The game needs a moment to build its first window and Unity framework.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{ StartMenuLocally(); });
 }
 
 #pragma clang diagnostic pop
