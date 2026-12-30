@@ -35,8 +35,8 @@ struct mach_header_64 {
 // dyld headers.
 extern "C" {
 uint32_t _dyld_image_count(void);
-const char *_dyld_get_image_path(uint32_t);
-const void *_dyld_get_image_vmaddr(uint32_t);
+const char *_dyld_get_image_name(uint32_t);
+const void *_dyld_get_image_header(uint32_t);
 }
 
 namespace {
@@ -49,12 +49,12 @@ bool check_image() {
     if (image_count == 0) return false;
 
     for (uint32_t i = 0; i < image_count; ++i) {
-        const char *path = _dyld_get_image_path(i);
+        const char *path = _dyld_get_image_name(i);
         if (!path) continue;
         if (strstr(path, "RIOSSM") == nullptr) continue;
 
         const struct mach_header_64 *mh =
-            static_cast<const struct mach_header_64 *>(_dyld_get_image_vmaddr(i));
+            static_cast<const struct mach_header_64 *>(_dyld_get_image_header(i));
         if (!mh || mh->magic != MH_MAGIC_64) return false;
 
         // A patched build changes the load commands or the sections.
@@ -70,7 +70,7 @@ bool check_image() {
 bool check_for_other_cheat_images() {
     const uint32_t image_count = _dyld_image_count();
     for (uint32_t i = 0; i < image_count; ++i) {
-        const char *path = _dyld_get_image_path(i);
+        const char *path = _dyld_get_image_name(i);
         if (!path) continue;
         if (strstr(path, "RIOSSM") != nullptr) continue;
         if (strstr(path, "frida") != nullptr) return false;
