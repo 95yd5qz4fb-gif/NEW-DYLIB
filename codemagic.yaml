@@ -1,0 +1,38 @@
+workflows:
+  ios-tweak:
+    name: Theos tweak
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install Theos
+        script: |
+          export THEOS="$HOME/theos"
+          if [ ! -d "$THEOS" ]; then
+            git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
+          fi
+          echo "THEOS=$THEOS" >> "$CM_ENV"
+      - name: Install ldid
+        script: |
+          if ! command -v ldid >/dev/null 2>&1; then
+            mkdir -p "$HOME/bin"
+            if [ "$(uname -m)" = "arm64" ]; then
+              url=https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_macosx_arm64
+            else
+              url=https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_macosx_x86_64
+            fi
+            curl -fsSL -o "$HOME/bin/ldid" "$url"
+            chmod +x "$HOME/bin/ldid"
+            echo "PATH=$HOME/bin:$PATH" >> "$CM_ENV"
+          fi
+      - name: Build package
+        script: |
+          export THEOS="$HOME/theos"
+          export PATH="$HOME/bin:$PATH"
+          make clean
+          make package FINALPACKAGE=1 -j"$(sysctl -n hw.ncpu)"
+    artifacts:
+      - packages/*.deb
+      - .theos/obj/debug/*/RIOSSM.dylib
+      - .theos/obj/*/RIOSSM.dylib
