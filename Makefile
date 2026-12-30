@@ -23,7 +23,10 @@ RIOSSM_CXXFLAGS += -fexceptions -DJSON_NOEXCEPTION -DMONO_FORCE_NO_EXCEPTIONS -f
                    -I$(THEOS_PROJECT_DIR) \
                    -I$(THEOS_PROJECT_DIR)/curl/Headers
 
-RIOSSM_LDFLAGS += curl/curl -lz -lc++ -lobjc -lSystem -lresolv
+# Tweak links against the game's UIKit/Unity frameworks at runtime.
+RIOSSM_FRAMEWORKS = UIKit Foundation CoreGraphics QuartzCore CoreText CoreMedia AVFoundation Security SystemConfiguration
+
+RIOSSM_LDFLAGS += curl/curl -lz -lc++ -lobjc -lSystem -lresolv -Wl,-undefined,dynamic_lookup
 
 RIOSSM_CCFLAGS = -std=gnu++17 -fno-rtti -DNDEBUG
 RIOSSM_CFLAGS  += -Wno-deprecated-declarations -Wno-unused-variable -Wno-unused-value -fno-modules -Wno-module-import-in-extern-c

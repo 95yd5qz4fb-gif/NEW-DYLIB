@@ -55,12 +55,6 @@ static NSData *MoniteMemoryCacheGet(NSString *key) {
 }
 
 // ===== HTTP bruto (opcionalmente TLS) =====
-static size_t monite_write_cb(void *ptr, size_t size, size_t nmemb, void *userdata) {
-    std::string *s = (std::string *)userdata;
-    s->append((const char *)ptr, size * nmemb);
-    return size * nmemb;
-}
-
 BOOL monite_http_post_raw(NSString *hostNS, int port, BOOL useTLS,
                           NSString *pathNS,
                           const char *body, size_t body_len,
