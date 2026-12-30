@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -34,7 +34,12 @@ jobs:
         run: |
           if ! command -v ldid >/dev/null 2>&1; then
             mkdir -p "$HOME/bin"
-            curl -fsSL -o "$HOME/bin/ldid" https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_macosx_x86_64
+            if [ "$(uname -m)" = "arm64" ]; then
+              url=https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_macosx_arm64
+            else
+              url=https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_macosx_x86_64
+            fi
+            curl -fsSL -o "$HOME/bin/ldid" "$url"
             chmod +x "$HOME/bin/ldid"
             echo "$HOME/bin" >> "$GITHUB_PATH"
           fi
