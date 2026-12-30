@@ -3,6 +3,13 @@
 
 #import <Foundation/Foundation.h>
 #include <string>
+#include <vector>
+#include <map>
+#include <streambuf>
+#include <istream>
+#include <ostream>
+#include <iterator>
+#include <limits>
 #include "nlohmann/json.hpp"
 #import <UIKit/UIKit.h>
 #import <CoreText/CoreText.h>

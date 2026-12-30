@@ -39,6 +39,7 @@
 #import "MenuControl.h"
 #import "Icons.h"
 #include <substrate.h>
+#include <pthread.h>
 #include "Menu/MoniteLocalization.h"
 #import <QuartzCore/QuartzCore.h>
 

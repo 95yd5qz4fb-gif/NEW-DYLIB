@@ -7,6 +7,7 @@
 #import "obfuscate.h"
 #import <float.h>
 #import <math.h>
+#include <pthread.h>
 #import <objc/message.h>
 #import "Menu+Internals.h"
 #import "Menu+Checkbox.h"
